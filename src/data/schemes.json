@@ -1,0 +1,384 @@
+[
+  {
+    "id": "nsp-central-sector-college",
+    "name": {
+      "en": "Central Sector Scheme of Scholarships for College and University Students",
+      "hi": "कॉलेज और विश्वविद्यालय के छात्रों के लिए केंद्रीय क्षेत्र छात्रवृत्ति योजना",
+      "kn": "ಕಾಲೇಜು ಮತ್ತು ವಿಶ್ವವಿದ್ಯಾಲಯದ ವಿದ್ಯಾರ್ಥಿಗಳಿಗಾಗಿ ಕೇಂದ್ರ ವಲಯದ ವಿದ್ಯಾರ್ಥಿವೇತನ ಯೋಜನೆ"
+    },
+    "ministry": {
+      "en": "Department of Higher Education, Ministry of Education",
+      "hi": "उच्च शिक्षा विभाग, शिक्षा मंत्रालय",
+      "kn": "ಉನ್ನತ ಶಿಕ್ಷಣ ಇಲಾಖೆ, ಶಿಕ್ಷಣ ಸಚಿವಾಲಯ"
+    },
+    "benefit": {
+      "en": "₹12,000/year at Undergraduate level; ₹20,000/year at Postgraduate level",
+      "hi": "स्नातक स्तर पर ₹12,000/वर्ष; स्नातकोत्तर स्तर पर ₹20,000/वर्ष",
+      "kn": "ಪದವಿ ಹಂತದಲ್ಲಿ ₹12,000/ವರ್ಷ; ಸ್ನಾತಕೋತ್ತರ ಹಂತದಲ್ಲಿ ₹20,000/ವರ್ಷ"
+    },
+    "benefit_amount_inr": 20000,
+    "description": {
+      "en": "Merit-cum-means financial support for meritorious students from low-income families pursuing regular degree courses in recognized colleges and universities.",
+      "hi": "मान्यता प्राप्त कॉलेजों और विश्वविद्यालयों में नियमित डिग्री पाठ्यक्रम करने वाले कम आय वाले परिवारों के मेधावी छात्रों के लिए आर्थिक सहायता।",
+      "kn": "ಮಾನ್ಯತೆ ಪಡೆದ ಕಾಲೇಜು ಮತ್ತು ವಿಶ್ವವಿದ್ಯಾಲಯಗಳಲ್ಲಿ ಸಾಮಾನ್ಯ ಪದವಿ ಕೋರ್ಸ್‌ಗಳನ್ನು ವ್ಯಾಸಂಗ ಮಾಡುತ್ತಿರುವ ಕಡಿಮೆ ಆದಾಯದ ಕುಟುಂಬಗಳ ಪ್ರತಿಭಾವಂತ ವಿದ್ಯಾರ್ಥಿಗಳಿಗೆ ಆರ್ಥಿಕ ನೆರವು."
+    },
+    "last_verified": "2026-10-15",
+    "application_deadline": "2026-12-15",
+    "source_url": "https://scholarships.gov.in/",
+    "rules": {
+      "max_income": 450000,
+      "allowed_categories": null,
+      "allowed_course_levels": ["undergraduate", "postgraduate"],
+      "allowed_genders": null,
+      "min_percentage": 80,
+      "requires_disability": false
+    },
+    "required_documents": {
+      "en": [
+        "Class 12 / Qualifying Exam Marksheet",
+        "Valid Family Income Certificate",
+        "College Bonafide / Admission Proof",
+        "Aadhaar-seeded Bank Account Passbook"
+      ],
+      "hi": [
+        "कक्षा 12 / अर्हक परीक्षा अंकतालिका",
+        "वैध पारिवारिक आय प्रमाण पत्र",
+        "कॉलेज बोनाफाइड / प्रवेश प्रमाण",
+        "आधार से जुड़ा बैंक खाता पासबुक"
+      ],
+      "kn": [
+        "12ನೇ ತರಗತಿ / ಅರ್ಹತಾ ಪರೀಕ್ಷೆಯ ಅಂಕಪಟ್ಟಿ",
+        "ಮಾನ್ಯ ಕುಟುಂಬದ ಆದಾಯ ಪ್ರಮಾಣಪತ್ರ",
+        "ಕಾಲೇಜು ವ್ಯಾಸಂಗ / ಪ್ರವೇಶ ಪ್ರಮಾಣಪತ್ರ",
+        "ಆಧಾರ್ ಜೋಡಣೆಯಾದ ಬ್ಯಾಂಕ್ ಪಾಸ್‌ಬುಕ್"
+      ]
+    }
+  },
+  {
+    "id": "aicte-pragati-girls",
+    "name": {
+      "en": "AICTE Pragati Scholarship Scheme for Girl Students",
+      "hi": "बालिकाओं के लिए एआईसीटीई प्रगति छात्रवृत्ति योजना",
+      "kn": "ವಿದ್ಯಾರ್ಥಿನಿಯರಿಗಾಗಿ ಎಐಸಿಟಿಇ ಪ್ರಗತಿ ವಿದ್ಯಾರ್ಥಿವೇತನ ಯೋಜನೆ"
+    },
+    "ministry": {
+      "en": "All India Council for Technical Education (AICTE)",
+      "hi": "अखिल भारतीय तकनीकी शिक्षा परिषद (AICTE)",
+      "kn": "ಅಖಿಲ ಭಾರತ ತಾಂತ್ರಿಕ ಶಿಕ್ಷಣ ಮಂಡಳಿ (AICTE)"
+    },
+    "benefit": {
+      "en": "₹50,000/year lump sum towards tuition fees, books, and study equipment",
+      "hi": "ट्यूशन फीस, किताबों और अध्ययन उपकरणों के लिए ₹50,000/वर्ष एकमुश्त सहायता",
+      "kn": "ಬೋಧನಾ ಶುಲ್ಕ, ಪುಸ್ತಕಗಳು ಮತ್ತು ಕಲಿಕಾ ಸಾಧನಗಳಿಗಾಗಿ ವರ್ಷಕ್ಕೆ ₹50,000 ಒಟ್ಟು ನೆರವು"
+    },
+    "benefit_amount_inr": 50000,
+    "description": {
+      "en": "Empowers young women pursuing AICTE-approved technical Diploma or Undergraduate Degree programmes across India.",
+      "hi": "भारत भर में एआईसीटीई-अनुमोदित तकनीकी डिप्लोमा या स्नातक डिग्री कार्यक्रमों में अध्ययनरत छात्राओं को सशक्त बनाने की योजना।",
+      "kn": "ಭಾರತದಾದ್ಯಂತ ಎಐಸಿಟಿಇ ಅನುಮೋದಿತ ತಾಂತ್ರಿಕ ಡಿಪ್ಲೊಮಾ ಅಥವಾ ಪದವಿ ಕೋರ್ಸ್‌ಗಳಲ್ಲಿ ಓದುತ್ತಿರುವ ವಿದ್ಯಾರ್ಥಿನಿಯರನ್ನು ಸಬಲೀಕರಣಗೊಳಿಸುವ ಯೋಜನೆ."
+    },
+    "last_verified": "2026-10-20",
+    "application_deadline": "2026-12-20",
+    "source_url": "https://www.aicte-india.org/schemes/students-development-schemes/Pragati",
+    "rules": {
+      "max_income": 800000,
+      "allowed_categories": null,
+      "allowed_course_levels": ["diploma", "undergraduate"],
+      "allowed_genders": ["female"],
+      "min_percentage": null,
+      "requires_disability": false
+    },
+    "required_documents": {
+      "en": [
+        "Class 10 / 12 Marksheet",
+        "Family Income Certificate (Tehsildar or above)",
+        "AICTE Institution Admission Letter",
+        "Bonafide Student Certificate"
+      ],
+      "hi": [
+        "कक्षा 10 / 12 अंकतालिका",
+        "पारिवारिक आय प्रमाण पत्र (तहसीलदार या उच्च अधिकारी)",
+        "एआईसीटीई संस्थान प्रवेश पत्र",
+        "बोनाफाइड छात्र प्रमाण पत्र"
+      ],
+      "kn": [
+        "10 / 12ನೇ ತರಗತಿ ಅಂಕಪಟ್ಟಿ",
+        "ಕುಟುಂಬದ ಆದಾಯ ಪ್ರಮಾಣಪತ್ರ (ತಹಶೀಲ್ದಾರ್ ಅಥವಾ ಮೇಲ್ಪಟ್ಟ ಅಧಿಕಾರಿ)",
+        "ಎಐಸಿಟಿಇ ಸಂಸ್ಥೆಯ ಪ್ರವೇಶ ಪತ್ರ",
+        "ವ್ಯಾಸಂಗ ಪ್ರಮಾಣಪತ್ರ (Bonafide)"
+      ]
+    }
+  },
+  {
+    "id": "aicte-saksham-pwd",
+    "name": {
+      "en": "AICTE Saksham Scholarship Scheme for Specially-Abled Students",
+      "hi": "दिव्यांग छात्रों के लिए एआईसीटीई सक्षम छात्रवृत्ति योजना",
+      "kn": "ವಿಕಲಚೇತನ ವಿದ್ಯಾರ್ಥಿಗಳಿಗಾಗಿ ಎಐಸಿಟಿಇ ಸಕ್ಷಮ ವಿದ್ಯಾರ್ಥಿವೇತನ ಯೋಜನೆ"
+    },
+    "ministry": {
+      "en": "All India Council for Technical Education (AICTE)",
+      "hi": "अखिल भारतीय तकनीकी शिक्षा परिषद (AICTE)",
+      "kn": "ಅಖಿಲ ಭಾರತ ತಾಂತ್ರಿಕ ಶಿಕ್ಷಣ ಮಂಡಳಿ (AICTE)"
+    },
+    "benefit": {
+      "en": "₹50,000/year for every year of study towards fees, assistive devices, and books",
+      "hi": "शुल्क, सहायक उपकरण और पुस्तकों के लिए अध्ययन के प्रत्येक वर्ष ₹50,000/वर्ष",
+      "kn": "ಶುಲ್ಕ, ಸಹಾಯಕ ಸಾಧನಗಳು ಮತ್ತು ಪುಸ್ತಕಗಳಿಗಾಗಿ ಪ್ರತಿ ವರ್ಷ ₹50,000 ಆರ್ಥಿಕ ನೆರವು"
+    },
+    "benefit_amount_inr": 50000,
+    "description": {
+      "en": "Supports specially-abled students (benchmark disability ≥ 40%) admitted to AICTE-approved technical Diploma or Degree courses.",
+      "hi": "एआईसीटीई-अनुमोदित तकनीकी डिप्लोमा या डिग्री पाठ्यक्रमों में प्रवेश लेने वाले दिव्यांग छात्रों के लिए वार्षिक सहायता।",
+      "kn": "ಎಐಸಿಟಿಇ ಅನುಮೋದಿತ ತಾಂತ್ರಿಕ ಡಿಪ್ಲೊಮಾ ಅಥವಾ ಪದವಿ ಕೋರ್ಸ್‌ಗಳಿಗೆ ಪ್ರವೇಶ ಪಡೆದ ಶೇ. 40ಕ್ಕಿಂತ ಹೆಚ್ಚು ಅಂಗವೈಕಲ್ಯ ಹೊಂದಿರುವ ವಿದ್ಯಾರ್ಥಿಗಳಿಗೆ ನೆರವು."
+    },
+    "last_verified": "2026-10-20",
+    "application_deadline": "2026-12-20",
+    "source_url": "https://www.aicte-india.org/schemes/students-development-schemes/Saksham",
+    "rules": {
+      "max_income": 800000,
+      "allowed_categories": null,
+      "allowed_course_levels": ["diploma", "undergraduate"],
+      "allowed_genders": null,
+      "min_percentage": null,
+      "requires_disability": true
+    },
+    "required_documents": {
+      "en": [
+        "UDID / Benchmark Disability Certificate (≥ 40%)",
+        "Family Income Certificate",
+        "AICTE Admission / Bonafide Letter",
+        "Previous Qualifying Marksheet"
+      ],
+      "hi": [
+        "यूडीआईडी / दिव्यांगता प्रमाण पत्र (≥ 40%)",
+        "पारिवारिक आय प्रमाण पत्र",
+        "एआईसीटीई प्रवेश / बोनाफाइड पत्र",
+        "पिछली अर्हक अंकतालिका"
+      ],
+      "kn": [
+        "ಯುಡಿಐಡಿ / ಅಂಗವೈಕಲ್ಯ ಪ್ರಮಾಣಪತ್ರ (≥ 40%)",
+        "ಕುಟುಂಬದ ಆದಾಯ ಪ್ರಮಾಣಪತ್ರ",
+        "ಎಐಸಿಟಿಇ ಪ್ರವೇಶ / ವ್ಯಾಸಂಗ ಪತ್ರ",
+        "ಹಿಂದಿನ ಪರೀಕ್ಷೆಯ ಅಂಕಪಟ್ಟಿ"
+      ]
+    }
+  },
+  {
+    "id": "pm-yasasvi-obc-ebc",
+    "name": {
+      "en": "PM-YASASVI Post-Matric Scholarship for OBC, EBC and DNT Students",
+      "hi": "पीएम-यशस्वी पोस्ट-मैट्रिक छात्रवृत्ति (OBC एवं EWS/EBC छात्रों हेतु)",
+      "kn": "ಪಿಎಂ-ಯಶಸ್ವಿ ಮೆಟ್ರಿಕ್ ನಂತರದ ವಿದ್ಯಾರ್ಥಿವೇತನ (OBC ಮತ್ತು EWS/EBC ವಿದ್ಯಾರ್ಥಿಗಳಿಗೆ)"
+    },
+    "ministry": {
+      "en": "Ministry of Social Justice and Empowerment",
+      "hi": "सामाजिक न्याय और अधिकारिता मंत्रालय",
+      "kn": "ಸಾಮಾಜಿಕ ನ್ಯಾಯ ಮತ್ತು ಸಬಲೀಕರಣ ಸಚಿವಾಲಯ"
+    },
+    "benefit": {
+      "en": "Up to ₹20,000/year academic & tuition grant depending on course group",
+      "hi": "पाठ्यक्रम समूह के अनुसार ₹20,000/वर्ष तक शैक्षणिक एवं ट्यूशन अनुदान",
+      "kn": "ಕೋರ್ಸ್ ಗುಂಪಿಗೆ ಅನುಗುಣವಾಗಿ ವರ್ಷಕ್ಕೆ ₹20,000 ವರೆಗೆ ಶೈಕ್ಷಣಿಕ ಮತ್ತು ಬೋಧನಾ ಅನುದಾನ"
+    },
+    "benefit_amount_inr": 20000,
+    "description": {
+      "en": "Assists students from Other Backward Classes (OBC) and Economically Backward sections studying from Class 11 through postgraduate programmes.",
+      "hi": "कक्षा 11 से स्नातकोत्तर स्तर तक पढ़ने वाले अन्य पिछड़ा वर्ग (OBC) और आर्थिक रूप से कमजोर वर्ग के छात्रों के लिए छात्रवृत्ति।",
+      "kn": "11ನೇ ತರಗತಿಯಿಂದ ಸ್ನಾತಕೋತ್ತರ ಪದವಿಯವರೆಗೆ ವ್ಯಾಸಂಗ ಮಾಡುತ್ತಿರುವ ಹಿಂದುಳಿದ ವರ್ಗಗಳ (OBC) ಮತ್ತು ಆರ್ಥಿಕವಾಗಿ ಹಿಂದುಳಿದ ವಿದ್ಯಾರ್ಥಿಗಳಿಗೆ ವಿದ್ಯಾರ್ಥಿವೇತನ."
+    },
+    "last_verified": "2026-10-18",
+    "application_deadline": "2026-12-31",
+    "source_url": "https://socialjustice.gov.in/schemes/28",
+    "rules": {
+      "max_income": 250000,
+      "allowed_categories": ["obc", "ews"],
+      "allowed_course_levels": ["class_11_12", "diploma", "undergraduate", "postgraduate"],
+      "allowed_genders": null,
+      "min_percentage": null,
+      "requires_disability": false
+    },
+    "required_documents": {
+      "en": [
+        "OBC / EBC / EWS Certificate",
+        "Annual Family Income Certificate",
+        "Marksheet of Qualifying Exam",
+        "Bonafide Student Certificate"
+      ],
+      "hi": [
+        "ओबीसी / ईडब्ल्यूएस प्रमाण पत्र",
+        "वार्षिक पारिवारिक आय प्रमाण पत्र",
+        "अर्हक परीक्षा की अंकतालिका",
+        "बोनाफाइड छात्र प्रमाण पत्र"
+      ],
+      "kn": [
+        "ಒಬಿಸಿ / ಇಡಬ್ಲ್ಯೂಎಸ್ ಜಾತಿ/ವರ್ಗ ಪ್ರಮಾಣಪತ್ರ",
+        "ವಾರ್ಷಿಕ ಕುಟುಂಬ ಆದಾಯ ಪ್ರಮಾಣಪತ್ರ",
+        "ಅರ್ಹತಾ ಪರೀಕ್ಷೆಯ ಅಂಕಪಟ್ಟಿ",
+        "ವ್ಯಾಸಂಗ ಪ್ರಮಾಣಪತ್ರ (Bonafide)"
+      ]
+    }
+  },
+  {
+    "id": "post-matric-sc",
+    "name": {
+      "en": "Post-Matric Scholarship for Scheduled Caste (SC) Students",
+      "hi": "अनुसूचित जाति (SC) के छात्रों के लिए पोस्ट-मैट्रिक छात्रवृत्ति",
+      "kn": "ಪರಿಶಿಷ್ಟ ಜಾತಿ (SC) ವಿದ್ಯಾರ್ಥಿಗಳಿಗಾಗಿ ಮೆಟ್ರಿಕ್ ನಂತರದ ವಿದ್ಯಾರ್ಥಿವೇತನ"
+    },
+    "ministry": {
+      "en": "Ministry of Social Justice and Empowerment",
+      "hi": "सामाजिक न्याय और अधिकारिता मंत्रालय",
+      "kn": "ಸಾಮಾಜಿಕ ನ್ಯಾಯ ಮತ್ತು ಸಬಲೀಕರಣ ಸಚಿವಾಲಯ"
+    },
+    "benefit": {
+      "en": "Compulsory non-refundable fee reimbursement plus ₹3,000 to ₹13,500/year academic allowance",
+      "hi": "अनिवार्य गैर-वापसी योग्य शुल्क प्रतिपूर्ति तथा ₹3,000 से ₹13,500/वर्ष शैक्षणिक भत्ता",
+      "kn": "ಕಡ್ಡಾಯ ಮರುಪಾವತಿಸಲಾಗದ ಶುಲ್ಕ ಮರುಪಾವತಿ ಮತ್ತು ವರ್ಷಕ್ಕೆ ₹3,000 ರಿಂದ ₹13,500 ಶೈಕ್ಷಣಿಕ ಭತ್ಯೆ"
+    },
+    "benefit_amount_inr": 13500,
+    "description": {
+      "en": "Supports Scheduled Caste students studying at post-matriculation or post-secondary levels (Class 11 to PhD) to complete their education.",
+      "hi": "मैट्रिक के बाद या उच्चतर माध्यमिक से पीएचडी स्तर तक अध्ययनरत अनुसूचित जाति के छात्रों को शिक्षा पूरी करने हेतु वित्तीय सहायता।",
+      "kn": "11ನೇ ತರಗತಿಯಿಂದ ಪಿಎಚ್‌ಡಿ ಹಂತದವರೆಗೆ ವ್ಯಾಸಂಗ ಮಾಡುತ್ತಿರುವ ಪರಿಶಿಷ್ಟ ಜಾತಿ (SC) ವಿದ್ಯಾರ್ಥಿಗಳಿಗೆ ಶಿಕ್ಷಣ ಪೂರ್ಣಗೊಳಿಸಲು ಆರ್ಥಿಕ ಬೆಂಬಲ."
+    },
+    "last_verified": "2026-10-12",
+    "application_deadline": "2027-01-10",
+    "source_url": "https://socialjustice.gov.in/schemes/25",
+    "rules": {
+      "max_income": 250000,
+      "allowed_categories": ["sc"],
+      "allowed_course_levels": ["class_11_12", "diploma", "undergraduate", "postgraduate", "phd"],
+      "allowed_genders": null,
+      "min_percentage": null,
+      "requires_disability": false
+    },
+    "required_documents": {
+      "en": [
+        "SC Caste Certificate",
+        "Annual Family Income Certificate",
+        "Previous Exam Marksheet",
+        "Institution Fee Receipt / Bonafide"
+      ],
+      "hi": [
+        "अनुसूचित जाति प्रमाण पत्र",
+        "वार्षिक पारिवारिक आय प्रमाण पत्र",
+        "पिछली परीक्षा की अंकतालिका",
+        "संस्थान शुल्क रसीद / बोनाफाइड"
+      ],
+      "kn": [
+        "ಪರಿಶಿಷ್ಟ ಜಾತಿ (SC) ಪ್ರಮಾಣಪತ್ರ",
+        "ವಾರ್ಷಿಕ ಕುಟುಂಬ ಆದಾಯ ಪ್ರಮಾಣಪತ್ರ",
+        "ಹಿಂದಿನ ಪರೀಕ್ಷೆಯ ಅಂಕಪಟ್ಟಿ",
+        "ಸಂಸ್ಥೆಯ ಶುಲ್ಕ ರಸೀದಿ / ವ್ಯಾಸಂಗ ಪ್ರಮಾಣಪತ್ರ"
+      ]
+    }
+  },
+  {
+    "id": "post-matric-st",
+    "name": {
+      "en": "Centrally Sponsored Post-Matric Scholarship for ST Students",
+      "hi": "अनुसूचित जनजाति (ST) के छात्रों के लिए पोस्ट-मैट्रिक छात्रवृत्ति",
+      "kn": "ಪರಿಶಿಷ್ಟ ಪಂಗಡ (ST) ವಿದ್ಯಾರ್ಥಿಗಳಿಗಾಗಿ ಕೇಂದ್ರ ಪುರಸ್ಕೃತ ಮೆಟ್ರಿಕ್ ನಂತರದ ವಿದ್ಯಾರ್ಥಿವೇತನ"
+    },
+    "ministry": {
+      "en": "Ministry of Tribal Affairs",
+      "hi": "जनजातीय कार्य मंत्रालय",
+      "kn": "ಬುಡಕಟ್ಟು ವ್ಯವಹಾರಗಳ ಸಚಿವಾಲಯ"
+    },
+    "benefit": {
+      "en": "Full compulsory tuition fee coverage plus ₹2,300 to ₹12,000/year maintenance allowance",
+      "hi": "पूर्ण अनिवार्य शिक्षण शुल्क प्रतिपूर्ति तथा ₹2,300 से ₹12,000/वर्ष भरण-पोषण भत्ता",
+      "kn": "ಸಂಪೂರ್ಣ ಕಡ್ಡಾಯ ಬೋಧನಾ ಶುಲ್ಕ ಮರುಪಾವತಿ ಮತ್ತು ವರ್ಷಕ್ಕೆ ₹2,300 ರಿಂದ ₹12,000 ನಿರ್ವಹಣಾ ಭತ್ಯೆ"
+    },
+    "benefit_amount_inr": 12000,
+    "description": {
+      "en": "Financial assistance to Scheduled Tribe students pursuing post-matriculation recognized courses in recognized institutions.",
+      "hi": "मान्यता प्राप्त संस्थानों में मैट्रिक के बाद के पाठ्यक्रमों में अध्ययनरत अनुसूचित जनजाति के छात्रों के लिए वित्तीय सहायता।",
+      "kn": "ಮಾನ್ಯತೆ ಪಡೆದ ಸಂಸ್ಥೆಗಳಲ್ಲಿ ಮೆಟ್ರಿಕ್ ನಂತರದ ಕೋರ್ಸ್‌ಗಳನ್ನು ವ್ಯಾಸಂಗ ಮಾಡುತ್ತಿರುವ ಪರಿಶಿಷ್ಟ ಪಂಗಡದ ವಿದ್ಯಾರ್ಥಿಗಳಿಗೆ ಆರ್ಥಿಕ ನೆರವು."
+    },
+    "last_verified": "2026-10-10",
+    "application_deadline": "2027-01-15",
+    "source_url": "https://tribal.nic.in/ScholarshiP.aspx",
+    "rules": {
+      "max_income": 250000,
+      "allowed_categories": ["st"],
+      "allowed_course_levels": ["class_11_12", "diploma", "undergraduate", "postgraduate", "phd"],
+      "allowed_genders": null,
+      "min_percentage": null,
+      "requires_disability": false
+    },
+    "required_documents": {
+      "en": [
+        "ST Tribe Certificate",
+        "Annual Income Certificate",
+        "Previous Academic Marksheet",
+        "Domicile & Institution Bonafide"
+      ],
+      "hi": [
+        "अनुसूचित जनजाति प्रमाण पत्र",
+        "वार्षिक आय प्रमाण पत्र",
+        "पिछली शैक्षणिक अंकतालिका",
+        "निवास एवं संस्थान बोनाफाइड प्रमाण पत्र"
+      ],
+      "kn": [
+        "ಪರಿಶಿಷ್ಟ ಪಂಗಡ (ST) ಪ್ರಮಾಣಪತ್ರ",
+        "ವಾರ್ಷಿಕ ಆದಾಯ ಪ್ರಮಾಣಪತ್ರ",
+        "ಹಿಂದಿನ ಶೈಕ್ಷಣಿಕ ಅಂಕಪಟ್ಟಿ",
+        "ವಾಸಸ್ಥಳ ಮತ್ತು ಸಂಸ್ಥೆಯ ವ್ಯಾಸಂಗ ಪ್ರಮಾಣಪತ್ರ"
+      ]
+    }
+  },
+  {
+    "id": "ugc-pg-merit-scholarship",
+    "name": {
+      "en": "National Postgraduate Merit Scholarship Scheme",
+      "hi": "राष्ट्रीय स्नातकोत्तर मेरिट छात्रवृत्ति योजना",
+      "kn": "ರಾಷ್ಟ್ರೀಯ ಸ್ನಾತಕೋತ್ತರ ಮೆರಿಟ್ ವಿದ್ಯಾರ್ಥಿವೇತನ ಯೋಜನೆ"
+    },
+    "ministry": {
+      "en": "University Grants Commission (UGC), Ministry of Education",
+      "hi": "विश्वविद्यालय अनुदान आयोग (UGC), शिक्षा मंत्रालय",
+      "kn": "ವಿಶ್ವವಿದ್ಯಾಲಯ ಅನುದಾನ ಆಯೋಗ (UGC), ಶಿಕ್ಷಣ ಸಚಿವಾಲಯ"
+    },
+    "benefit": {
+      "en": "₹15,000/month (₹1,80,000/year) for 2 years of regular Postgraduate study",
+      "hi": "नियमित स्नातकोत्तर अध्ययन के 2 वर्षों के लिए ₹15,000/माह (₹1,80,000/वर्ष)",
+      "kn": "ಸಾಮಾನ್ಯ ಸ್ನಾತಕೋತ್ತರ ಅಧ್ಯಯನದ 2 ವರ್ಷಗಳಿಗೆ ತಿಂಗಳಿಗೆ ₹15,000 (ವರ್ಷಕ್ಕೆ ₹1,80,000)"
+    },
+    "benefit_amount_inr": 180000,
+    "description": {
+      "en": "Merit-based fellowship supporting high-performing graduates pursuing full-time Master's degree programmes in recognized Indian universities.",
+      "hi": "मान्यता प्राप्त भारतीय विश्वविद्यालयों में पूर्णकालिक स्नातकोत्तर डिग्री कर रहे उच्च प्रदर्शन वाले स्नातकों के लिए मेरिट छात्रवृत्ति।",
+      "kn": "ಮಾನ್ಯತೆ ಪಡೆದ ಭಾರತೀಯ ವಿಶ್ವವಿದ್ಯಾಲಯಗಳಲ್ಲಿ ಪೂರ್ಣಾವಧಿ ಸ್ನಾತಕೋತ್ತರ ಪದವಿ ವ್ಯಾಸಂಗ ಮಾಡುತ್ತಿರುವ ಪ್ರತಿಭಾವಂತ ಪದವೀಧರರಿಗೆ ಮೆರಿಟ್ ಶಿಷ್ಯವೇತನ."
+    },
+    "last_verified": "2026-10-22",
+    "application_deadline": "2027-01-31",
+    "source_url": "https://www.ugc.gov.in/",
+    "rules": {
+      "max_income": null,
+      "allowed_categories": null,
+      "allowed_course_levels": ["postgraduate"],
+      "allowed_genders": null,
+      "min_percentage": 60,
+      "requires_disability": false
+    },
+    "required_documents": {
+      "en": [
+        "Undergraduate Degree Marksheet",
+        "Postgraduate University Admission Proof",
+        "Institution Verification Form"
+      ],
+      "hi": [
+        "स्नातक डिग्री अंकतालिका",
+        "स्नातकोत्तर विश्वविद्यालय प्रवेश प्रमाण",
+        "संस्थान सत्यापन प्रपत्र"
+      ],
+      "kn": [
+        "ಪದವಿ ಪರೀಕ್ಷೆಯ ಅಂಕಪಟ್ಟಿ",
+        "ಸ್ನಾತಕೋತ್ತರ ವಿಶ್ವವಿದ್ಯಾಲಯ ಪ್ರವೇಶ ಪ್ರಮಾಣಪತ್ರ",
+        "ಸಂಸ್ಥೆಯ ದೃಢೀಕರಣ ನಮೂನೆ"
+      ]
+    }
+  }
+]

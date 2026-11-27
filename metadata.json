@@ -1,0 +1,6 @@
+{
+  "name": "Scheme Saathi",
+  "description": "Privacy-first scholarship and government scheme eligibility checker for students with multi-document verification in English and Hindi.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
