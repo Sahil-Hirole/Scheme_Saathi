@@ -1,6 +1,6 @@
 # Scheme Saathi (स्कीम साथी · ಸ್ಕೀಮ್ ಸಾಥಿ)
 
-**Scheme Saathi** is a trilingual (**English**, **Hindi**, and **Kannada**) scholarship eligibility navigator for Indian students. Students can upload up to 5 supporting documents (income certificate, caste/EWS certificate, marksheet, or admission bonafide), review and edit extracted profile details with full source provenance, check deterministic eligibility across verified central scholarship schemes, ask grounded follow-up questions, and print or export a personal action plan with `.ics` calendar reminders.
+**Scheme Saathi** is a trilingual (**English**, **Hindi**, and **Kannada**) scholarship eligibility navigator for Indian students. Students can upload up to 5 supporting documents (income certificate, caste/EWS certificate, marksheet, or admission bonafide), review and edit extracted profile details with full source provenance, check deterministic eligibility across verified central scholarship schemes, ask grounded follow-up questions, and print or export a personal action plan with `.ics` calendar reminders.cloud link is  https://scheme-saathi-571245493573.asia-south1.run.app
 
 > **Disclaimer**: Guidance only, not an official authority. Always verify final eligibility rules and active deadlines on the official government portal.
 
