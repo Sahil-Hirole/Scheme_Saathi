@@ -6,9 +6,12 @@ import {
   verifyFileMagicBytes,
 } from '../shared/magicBytes.ts';
 import type {
+  AudioTranscriptionResponse,
   BatchExplanationResponse,
+  ChatTaskType,
   DocumentAnalysisResult,
   FileProcessStatus,
+  GroundingSource,
   Language,
   MergedProfileResult,
   ProfileProvenanceMap,
@@ -265,11 +268,17 @@ export async function sendGroundedChatQuestion(params: {
   history: ReadonlyArray<{ role: 'user' | 'assistant'; text: string }>;
   profile: StudentProfile;
   provenance: ProfileProvenanceMap;
+  mode?: 'standard' | 'stuck';
+  taskType?: ChatTaskType;
+  hasConfirmedProfile?: boolean;
 }): Promise<{
   answer: string;
   isOutOfScope: boolean;
   officialLinks: string[];
+  groundingSources?: GroundingSource[];
+  suggestedFollowUps: string[];
   modelUsed: string;
+  taskUsed?: ChatTaskType;
 }> {
   const res = await fetch('/api/results/chat', {
     method: 'POST',
@@ -297,6 +306,123 @@ export async function sendGroundedChatQuestion(params: {
     answer: string;
     isOutOfScope: boolean;
     officialLinks: string[];
+    groundingSources?: GroundingSource[];
+    suggestedFollowUps: string[];
+    modelUsed: string;
+    taskUsed?: ChatTaskType;
+  };
+}
+
+export async function transcribeAudioClip(
+  audioBlob: Blob,
+  lang: Language
+): Promise<AudioTranscriptionResponse> {
+  const ext = audioBlob.type.includes('mp4')
+    ? 'm4a'
+    : audioBlob.type.includes('ogg')
+      ? 'ogg'
+      : audioBlob.type.includes('mpeg') || audioBlob.type.includes('mp3')
+        ? 'mp3'
+        : audioBlob.type.includes('wav')
+          ? 'wav'
+          : 'webm';
+  const formData = new FormData();
+  formData.append('lang', lang);
+  formData.append('audio', audioBlob, `recording.${ext}`);
+
+  const res = await fetch('/api/audio/transcribe', {
+    method: 'POST',
+    body: formData,
+  });
+
+  if (!res.ok) {
+    let errPayload: { message?: TrilingualText } | null = null;
+    try {
+      errPayload = (await res.json()) as { message?: TrilingualText };
+    } catch {
+      errPayload = null;
+    }
+    throw new TrilingualApiError(
+      errPayload?.message ?? {
+        en: 'Could not transcribe audio right now. Please type your text or retry.',
+        hi: 'अभी ऑडियो ट्रांसक्राइब नहीं हो सका। कृपया टाइप करें या पुनः प्रयास करें।',
+        kn: 'ಈಗ ಆಡಿಯೋ ಪಠ್ಯವಾಗಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+      }
+    );
+  }
+
+  return (await res.json()) as AudioTranscriptionResponse;
+}
+
+export async function requestWhatIfExplanation(params: {
+  lang: Language;
+  baselineProfile: StudentProfile;
+  simulatedProfile: StudentProfile;
+}): Promise<{ explanation: string; modelUsed: string }> {
+  const res = await fetch('/api/results/explain-whatif', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+
+  if (!res.ok) {
+    let errPayload: { message?: TrilingualText } | null = null;
+    try {
+      errPayload = (await res.json()) as { message?: TrilingualText };
+    } catch {
+      errPayload = null;
+    }
+    throw new TrilingualApiError(
+      errPayload?.message ?? {
+        en: 'Could not explain the simulation changes right now. Please retry.',
+        hi: 'अभी बदलावों की व्याख्या नहीं हो सकी। कृपया पुनः प्रयास करें।',
+        kn: 'ಈಗ ಬದಲಾವಣೆಗಳನ್ನು ವಿವರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+      }
+    );
+  }
+
+  return (await res.json()) as { explanation: string; modelUsed: string };
+}
+
+export async function requestVoiceTranscriptParse(params: {
+  lang: Language;
+  transcript: string;
+}): Promise<{
+  proposals: Array<{
+    field: 'income' | 'category' | 'course_level' | 'gender' | 'percentage' | 'disability';
+    proposedValue: string | number;
+    confidence: 'high' | 'medium' | 'low' | 'none';
+  }>;
+  modelUsed: string;
+}> {
+  const res = await fetch('/api/profile/parse-transcript', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+
+  if (!res.ok) {
+    let errPayload: { message?: TrilingualText } | null = null;
+    try {
+      errPayload = (await res.json()) as { message?: TrilingualText };
+    } catch {
+      errPayload = null;
+    }
+    throw new TrilingualApiError(
+      errPayload?.message ?? {
+        en: 'Could not parse your spoken details right now. Please edit the fields manually or retry.',
+        hi: 'आपके बोले गए विवरण से सुझाव नहीं बन सके। कृपया फ़ील्ड स्वयं भरें या पुनः प्रयास करें।',
+        kn: 'ನಿಮ್ಮ ಮಾತಿನ ವಿವರಗಳಿಂದ ಸಲಹೆಗಳನ್ನು ಪಡೆಯಲಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಸ್ವಯಂ ಭರ್ತಿ ಮಾಡಿ ಅಥವಾ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+      }
+    );
+  }
+
+  return (await res.json()) as {
+    proposals: Array<{
+      field: 'income' | 'category' | 'course_level' | 'gender' | 'percentage' | 'disability';
+      proposedValue: string | number;
+      confidence: 'high' | 'medium' | 'low' | 'none';
+    }>;
     modelUsed: string;
   };
 }

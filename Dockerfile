@@ -2,9 +2,9 @@ FROM node:22-slim
 
 WORKDIR /app
 
-# Install dependencies
+# Install dependencies (--legacy-peer-deps resolves Vite 8 optional esbuild peer range)
 COPY package.json ./
-RUN npm install --no-audit --no-fund --legacy-peer-deps
+RUN npm install --legacy-peer-deps --no-audit --no-fund
 
 # Copy application source
 COPY . .

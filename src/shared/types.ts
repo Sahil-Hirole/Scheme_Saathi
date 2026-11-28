@@ -62,6 +62,7 @@ export type GeminiErrorType =
   | 'timeout'
   | 'rate_limit'
   | 'api_key_error'
+  | 'model_not_found'
   | 'unreadable_file'
   | 'wrong_document_type'
   | 'server_error';
@@ -191,6 +192,11 @@ export interface SchemeEvaluation {
   checks: RuleCheckDetail[];
 }
 
+export interface GroundingSource {
+  title: string;
+  uri: string;
+}
+
 export interface SuggestedOfficialUpdate {
   schemeId: string;
   checkedAt: string;
@@ -199,6 +205,7 @@ export interface SuggestedOfficialUpdate {
   deadlineText: TrilingualText;
   summary: TrilingualText;
   sourceUrl: string;
+  groundingSources?: GroundingSource[];
 }
 
 export interface SchemeAiExplanation {
@@ -214,13 +221,66 @@ export interface BatchExplanationResponse {
   schemes: Record<string, SchemeAiExplanation>;
 }
 
+export type ChatMode = 'standard' | 'stuck';
+
+export type ChatTaskType =
+  | 'general'
+  | 'fast'
+  | 'complex'
+  | 'deep_reasoning'
+  | 'web_search';
+
 export interface GroundedChatMessage {
   id: string;
   role: 'user' | 'assistant';
   text: string;
   officialLinks?: string[];
+  groundingSources?: GroundingSource[];
+  suggestedFollowUps?: string[];
   isOutOfScope?: boolean;
   modelUsed?: string;
+  taskUsed?: ChatTaskType;
+}
+
+export interface AudioTranscriptionResponse {
+  transcript: string;
+  modelUsed: string;
+}
+
+export interface WhatIfRuleCause {
+  field: ProfileFieldKey;
+  ruleLabel: TrilingualText;
+  beforeStatus: RuleStatus;
+  afterStatus: RuleStatus;
+  beforeValueText: TrilingualText;
+  afterValueText: TrilingualText;
+  requiredText: TrilingualText;
+}
+
+export interface WhatIfSchemeDiff {
+  scheme: SchemeDefinition;
+  beforeVerdict: EligibilityVerdict;
+  afterVerdict: EligibilityVerdict;
+  changed: boolean;
+  causedByRules: WhatIfRuleCause[];
+}
+
+export interface WhatIfSimulationResult {
+  baselineEvaluations: SchemeEvaluation[];
+  simulatedEvaluations: SchemeEvaluation[];
+  diffs: WhatIfSchemeDiff[];
+  changedProfileFields: ProfileFieldKey[];
+}
+
+export interface VoiceFieldProposal {
+  field: ProfileFieldKey;
+  proposedValue: string | number;
+  confidence: FieldConfidence;
+}
+
+export interface TranscriptParseResponse {
+  proposals: VoiceFieldProposal[];
+  modelUsed: string;
 }
 
 export type LinkReachability = 'checking' | 'ok' | 'unavailable';

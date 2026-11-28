@@ -4,6 +4,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { MessageSquare, X } from 'lucide-react';
 import schemesStatic from './data/schemes.json';
 import type {
   BatchExplanationResponse,
@@ -11,6 +12,7 @@ import type {
   DocumentSourceRef,
   FieldConflict,
   FieldValidationFlag,
+  GroundedChatMessage,
   Language,
   LinkReachability,
   ProfileFieldKey,
@@ -28,6 +30,7 @@ import {
 } from './shared/validation.ts';
 import { evaluateAllSchemes } from './shared/eligibility.ts';
 import { buildDeadlinesIcsContent } from './shared/icsGenerator.ts';
+import { UI_COPY } from './i18n/translations.ts';
 import {
   analyzeDocumentsBatch,
   fetchOfficialLinkStatuses,
@@ -42,6 +45,7 @@ import { UploadStep, type QueuedUploadItem } from './components/UploadStep.tsx';
 import { ReviewStep } from './components/ReviewStep.tsx';
 import { ResultsStep } from './components/ResultsStep.tsx';
 import { PrintableActionPlan } from './components/PrintableActionPlan.tsx';
+import { GroundedChatPanel } from './components/GroundedChatPanel.tsx';
 
 const INITIAL_PROFILE: StudentProfile = {
   income: 'unknown',
@@ -54,11 +58,15 @@ const INITIAL_PROFILE: StudentProfile = {
 
 export default function App() {
   const [lang, setLang] = useState<Language>('en');
+  const [textScale, setTextScale] = useState<'normal' | 'large'>('normal');
   const [step, setStep] = useState<WizardStep>('upload');
   const [showPrintablePlan, setShowPrintablePlan] = useState(false);
   const [schemes, setSchemes] = useState<SchemeDefinition[]>(
     schemesStatic as SchemeDefinition[]
   );
+  const [checkedDocsByScheme, setCheckedDocsByScheme] = useState<
+    Record<string, Record<string, boolean>>
+  >({});
 
   // Upload state
   const [uploadItems, setUploadItems] = useState<QueuedUploadItem[]>([]);
@@ -89,21 +97,38 @@ export default function App() {
   const [aiBatchLoading, setAiBatchLoading] = useState(false);
   const [aiBatchError, setAiBatchError] = useState<TrilingualText | null>(null);
 
+  // Persistent multi-turn chatbot history & drawer state on pre-results steps
+  const [chatMessages, setChatMessages] = useState<GroundedChatMessage[]>([]);
+  const [isChatDrawerOpen, setIsChatDrawerOpen] = useState(false);
+
   // Sync <html lang="..."> when user switches English / Hindi / Kannada
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
 
-  // Reset scroll position when moving between screens
+  // Sync accessible large-text class on <html>
+  useEffect(() => {
+    document.documentElement.classList.toggle('text-scale-lg', textScale === 'large');
+  }, [textScale]);
+
+  // Reset scroll position when moving between screens and close floating drawer on Results
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
+    if (step === 'results') {
+      setIsChatDrawerOpen(false);
+    }
   }, [step, showPrintablePlan]);
 
   // Load verified schemes catalog and check official links proactively on mount
   useEffect(() => {
+    let activeSchemes: SchemeDefinition[] = schemesStatic as SchemeDefinition[];
+
     fetchSchemesCatalog()
       .then((loaded) => {
-        if (loaded.length > 0) setSchemes(loaded);
+        if (loaded.length > 0) {
+          activeSchemes = loaded;
+          setSchemes(loaded);
+        }
       })
       .catch(() => {
         // Static verified bundle already loaded
@@ -111,10 +136,18 @@ export default function App() {
 
     fetchOfficialLinkStatuses()
       .then((statuses) => {
-        setLinkStatuses(statuses);
+        const normalized: Record<string, LinkReachability> = {};
+        for (const s of activeSchemes) {
+          normalized[s.id] = statuses[s.id] ?? 'unavailable';
+        }
+        setLinkStatuses({ ...statuses, ...normalized });
       })
       .catch(() => {
-        // Leave default state
+        const fallback: Record<string, LinkReachability> = {};
+        for (const s of activeSchemes) {
+          fallback[s.id] = 'unavailable';
+        }
+        setLinkStatuses(fallback);
       });
   }, []);
 
@@ -356,8 +389,24 @@ export default function App() {
     setStep('results');
   };
 
+  const handleToggleSchemeDoc = (schemeId: string, docName: string) => {
+    setCheckedDocsByScheme((prev) => {
+      const currentForScheme = prev[schemeId] ?? {};
+      return {
+        ...prev,
+        [schemeId]: {
+          ...currentForScheme,
+          [docName]: !currentForScheme[docName],
+        },
+      };
+    });
+  };
+
   const handleStartOver = () => {
     handleClearAll();
+    setCheckedDocsByScheme({});
+    setChatMessages([]);
+    setIsChatDrawerOpen(false);
     setShowPrintablePlan(false);
     setHasVisitedReview(false);
     setHasVisitedResults(false);
@@ -431,6 +480,10 @@ export default function App() {
       <Header
         lang={lang}
         onChangeLanguage={(nextLang) => setLang(nextLang)}
+        textScale={textScale}
+        onToggleTextScale={() =>
+          setTextScale((prev) => (prev === 'normal' ? 'large' : 'normal'))
+        }
         currentStep={step}
         canVisitReview={hasVisitedReview || hasAnalyzedAtLeastOne}
         canVisitResults={hasVisitedResults && unresolvedConflictCount === 0}
@@ -483,9 +536,12 @@ export default function App() {
             lang={lang}
             profile={profile}
             provenance={provenance}
+            schemes={schemes}
             uploadedResults={uploadedResults}
             evaluations={evaluations}
             linkStatuses={linkStatuses}
+            checkedDocsByScheme={checkedDocsByScheme}
+            onToggleSchemeDoc={handleToggleSchemeDoc}
             aiBatch={activeAiBatch}
             aiBatchLoading={aiBatchLoading}
             aiBatchError={aiBatchError}
@@ -494,6 +550,8 @@ export default function App() {
             onDownloadIcs={handleDownloadIcs}
             onEditProfile={() => setStep('review')}
             onStartOver={handleStartOver}
+            chatMessages={chatMessages}
+            onChatMessagesChange={setChatMessages}
           />
         )}
 
@@ -505,11 +563,77 @@ export default function App() {
             evaluations={evaluations}
             aiBatch={activeAiBatch}
             linkStatuses={linkStatuses}
+            checkedDocsByScheme={checkedDocsByScheme}
+            onToggleSchemeDoc={handleToggleSchemeDoc}
             onDownloadIcs={handleDownloadIcs}
             onBackToResults={() => setShowPrintablePlan(false)}
           />
         )}
       </main>
+
+      {/* Floating Multi-Turn Chatbot Launcher & Drawer on Upload / Review Steps */}
+      {step !== 'results' && (
+        <div className="no-print">
+          {!isChatDrawerOpen && (
+            <button
+              type="button"
+              id="floating-chat-launcher-btn"
+              onClick={() => setIsChatDrawerOpen(true)}
+              aria-haspopup="dialog"
+              aria-expanded={isChatDrawerOpen}
+              className="fixed right-4 bottom-4 z-40 inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#1E3A8A] px-4 py-3 text-sm font-semibold text-white shadow-lg transition-colors hover:bg-[#172E6E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] sm:right-6 sm:bottom-6"
+            >
+              <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{UI_COPY.chat.floatingBtn[lang]}</span>
+            </button>
+          )}
+
+          {isChatDrawerOpen && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="assistant-drawer-title"
+              className="fixed inset-0 z-50 flex items-end justify-end bg-stone-950/40 p-2 sm:p-5"
+            >
+              <div className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-stone-200 bg-white shadow-2xl">
+                <div className="flex items-center justify-between gap-3 border-b border-stone-200 bg-[#FAF8F5] px-4 py-3 sm:px-5">
+                  <div className="flex items-center gap-2">
+                    <MessageSquare className="h-5 w-5 text-[#1E3A8A]" aria-hidden="true" />
+                    <h2
+                      id="assistant-drawer-title"
+                      className="text-base font-bold text-stone-900"
+                    >
+                      {UI_COPY.chat.drawerTitle[lang]}
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    id="close-chat-drawer-btn"
+                    onClick={() => setIsChatDrawerOpen(false)}
+                    aria-label={UI_COPY.chat.closeDrawer[lang]}
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-700 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="overflow-y-auto p-4 sm:p-5">
+                  <GroundedChatPanel
+                    lang={lang}
+                    profile={profile}
+                    provenance={provenance}
+                    schemeUrls={schemes.map((s) => s.source_url)}
+                    messages={chatMessages}
+                    onMessagesChange={setChatMessages}
+                    hasConfirmedProfile={false}
+                    variant="drawer"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       <footer className="no-print border-t border-stone-200 bg-white py-5 text-center text-xs text-stone-500">
         <div className="mx-auto max-w-6xl px-4 sm:px-8">

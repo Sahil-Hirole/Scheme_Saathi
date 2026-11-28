@@ -1,7 +1,6 @@
-import { useState } from 'react';
+import { useState, type Dispatch, type SetStateAction } from 'react';
 import {
   AlertCircle,
-  AlertTriangle,
   ArrowLeft,
   Calendar,
   CheckCircle2,
@@ -22,9 +21,11 @@ import type {
   BatchExplanationResponse,
   DocumentAnalysisResult,
   EligibilityVerdict,
+  GroundedChatMessage,
   Language,
   LinkReachability,
   ProfileProvenanceMap,
+  SchemeDefinition,
   SchemeEvaluation,
   StudentProfile,
   SuggestedOfficialUpdate,
@@ -42,15 +43,25 @@ import {
   UI_COPY,
 } from '../i18n/translations.ts';
 import { requestOfficialSchemeCheck, TrilingualApiError } from '../utils/apiClient.ts';
+import {
+  buildDeterministicSchemeReadAloudText,
+  useSpeechSynthesis,
+} from '../utils/useSpeech.ts';
+import { ReadAloudControls } from './ReadAloudControls.tsx';
+import { ApplicationReadinessCard } from './ApplicationReadinessCard.tsx';
+import { WhatIfSimulator } from './WhatIfSimulator.tsx';
 import { GroundedChatPanel } from './GroundedChatPanel.tsx';
 
 interface ResultsStepProps {
   lang: Language;
   profile: StudentProfile;
   provenance: ProfileProvenanceMap;
+  schemes: SchemeDefinition[];
   uploadedResults: DocumentAnalysisResult[];
   evaluations: SchemeEvaluation[];
   linkStatuses: Record<string, LinkReachability>;
+  checkedDocsByScheme: Record<string, Record<string, boolean>>;
+  onToggleSchemeDoc: (schemeId: string, docName: string) => void;
   aiBatch: BatchExplanationResponse | null;
   aiBatchLoading: boolean;
   aiBatchError: TrilingualText | null;
@@ -59,6 +70,8 @@ interface ResultsStepProps {
   onDownloadIcs: () => void;
   onEditProfile: () => void;
   onStartOver: () => void;
+  chatMessages: GroundedChatMessage[];
+  onChatMessagesChange: Dispatch<SetStateAction<GroundedChatMessage[]>>;
 }
 
 type FilterOption = 'all' | EligibilityVerdict;
@@ -73,9 +86,12 @@ export function ResultsStep({
   lang,
   profile,
   provenance,
+  schemes,
   uploadedResults,
   evaluations,
   linkStatuses,
+  checkedDocsByScheme,
+  onToggleSchemeDoc,
   aiBatch,
   aiBatchLoading,
   aiBatchError,
@@ -84,11 +100,14 @@ export function ResultsStep({
   onDownloadIcs,
   onEditProfile,
   onStartOver,
+  chatMessages,
+  onChatMessagesChange,
 }: ResultsStepProps) {
   const [activeFilter, setActiveFilter] = useState<FilterOption>('all');
   const [expandedDocs, setExpandedDocs] = useState<Record<string, boolean>>({});
   const [expandedAudit, setExpandedAudit] = useState<Record<string, boolean>>({});
   const [officialChecks, setOfficialChecks] = useState<Record<string, OfficialCheckState>>({});
+  const tts = useSpeechSynthesis(lang);
 
   const counts = {
     all: evaluations.length,
@@ -260,9 +279,35 @@ export function ResultsStep({
 
       {aiBatch?.overallSummary && (
         <div className="mt-6 rounded-xl border border-stone-200 bg-white p-5">
-          <p className="text-sm leading-relaxed text-stone-800">{aiBatch.overallSummary}</p>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <p className="flex-1 text-sm leading-relaxed text-stone-800">{aiBatch.overallSummary}</p>
+            <ReadAloudControls
+              id="results-overall-summary"
+              text={aiBatch.overallSummary}
+              lang={lang}
+              activeId={tts.activeId}
+              status={tts.status}
+              onPlay={tts.play}
+              onPause={tts.pause}
+              onResume={tts.resume}
+              onStop={tts.stop}
+              surface="stone"
+            />
+          </div>
+          {tts.unavailableNoticeForId === 'results-overall-summary' && (
+            <p className="mt-2 text-xs font-medium text-stone-600">
+              {UI_COPY.results.ttsUnavailableNote[lang]}
+            </p>
+          )}
         </div>
       )}
+
+      {/* Application Readiness Summary & WhatsApp Plain-Text Copy */}
+      <ApplicationReadinessCard
+        lang={lang}
+        evaluations={evaluations}
+        checkedDocsByScheme={checkedDocsByScheme}
+      />
 
       {/* Interactive Segmented Filter Controls */}
       <div
@@ -306,10 +351,29 @@ export function ResultsStep({
         ) : (
           filtered.map(({ scheme, verdict, checks }) => {
             const checkState = officialChecks[scheme.id];
+            const isActionable = verdict === 'eligible' || verdict === 'possibly_eligible';
             const isDocsOpen = Boolean(expandedDocs[scheme.id]);
             const isHowOpen = Boolean(expandedAudit[scheme.id]);
             const schemeAi = aiBatch?.schemes[scheme.id];
             const linkStatus = linkStatuses[scheme.id] ?? 'checking';
+            const reqDocs = scheme.required_documents[lang];
+            const canonicalReqDocs = scheme.required_documents.en;
+            const schemeCheckedMap = checkedDocsByScheme[scheme.id] ?? {};
+            const readyCount = canonicalReqDocs.filter((dKey) => Boolean(schemeCheckedMap[dKey])).length;
+            const readyPercent =
+              canonicalReqDocs.length > 0
+                ? Math.round((readyCount / canonicalReqDocs.length) * 100)
+                : 0;
+            const schemeTtsId = `scheme-ai-${scheme.id}`;
+            const deterministicSummaryText = buildDeterministicSchemeReadAloudText({
+              schemeName: scheme.name[lang],
+              verdictLabel: UI_COPY.results.verdicts[verdict][lang],
+              description: scheme.description[lang],
+              ruleSummaries: checks.map((c) => c.summaryText[lang]),
+            });
+            const schemeReadAloudText = schemeAi
+              ? `${scheme.name[lang]}. ${schemeAi.explanation} ${schemeAi.nextSteps.join('. ')}`
+              : deterministicSummaryText;
 
             return (
               <article
@@ -482,9 +546,27 @@ export function ResultsStep({
 
                 {/* Gemini Plain-Language Explanation & Action Plan (Grounded in rule results + schemes.json) */}
                 <div className="mt-4 border-t border-stone-200 pt-4">
-                  <h3 className="text-xs sm:text-sm font-semibold text-stone-900">
-                    {UI_COPY.results.aiPlanTitle[lang]}
-                  </h3>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-xs sm:text-sm font-semibold text-stone-900">
+                      {UI_COPY.results.aiPlanTitle[lang]}
+                    </h3>
+
+                    {(schemeAi || !aiBatchLoading) && (
+                      <ReadAloudControls
+                        id={schemeTtsId}
+                        text={schemeReadAloudText}
+                        lang={lang}
+                        activeId={tts.activeId}
+                        status={tts.status}
+                        onPlay={tts.play}
+                        onPause={tts.pause}
+                        onResume={tts.resume}
+                        onStop={tts.stop}
+                        surface="stone"
+                      />
+                    )}
+                  </div>
+
                   {schemeAi ? (
                     <div className="mt-1.5 text-xs sm:text-sm leading-relaxed text-stone-700">
                       <p>{schemeAi.explanation}</p>
@@ -495,14 +577,90 @@ export function ResultsStep({
                           ))}
                         </ol>
                       )}
+                      {tts.unavailableNoticeForId === schemeTtsId && (
+                        <p className="mt-2 text-xs font-medium text-stone-600">
+                          {UI_COPY.results.ttsUnavailableNote[lang]}
+                        </p>
+                      )}
                     </div>
                   ) : aiBatchLoading ? (
                     <p className="mt-1.5 flex items-center gap-2 text-xs text-stone-500">
                       <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                       <span>{UI_COPY.results.aiPlanLoading[lang]}</span>
                     </p>
-                  ) : null}
+                  ) : (
+                    <div className="mt-1.5 text-xs sm:text-sm leading-relaxed text-stone-700">
+                      <p>
+                        {UI_COPY.results.verdicts[verdict][lang]} —{' '}
+                        {checks.map((c) => c.summaryText[lang]).join(' · ')}
+                      </p>
+                      {tts.unavailableNoticeForId === schemeTtsId && (
+                        <p className="mt-2 text-xs font-medium text-stone-600">
+                          {UI_COPY.results.ttsUnavailableNote[lang]}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
+
+                {/* Actionable Scheme Interactive Document Checklist (In-memory only) */}
+                {isActionable && (
+                  <div className="mt-4 border-t border-stone-200 pt-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="text-xs sm:text-sm font-semibold text-stone-900">
+                        {UI_COPY.results.documentsToggleShow[lang]}
+                      </h4>
+                      <span className="font-mono-tabular text-xs font-semibold text-[#1E3A8A]">
+                        {readyCount} / {reqDocs.length} {UI_COPY.results.readyLabel[lang]}
+                      </span>
+                    </div>
+                    <div
+                      role="progressbar"
+                      aria-valuenow={readyPercent}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label={`${scheme.name[lang]} — ${UI_COPY.results.documentsToggleShow[lang]}`}
+                      className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-stone-200"
+                    >
+                      <div
+                        className="h-full rounded-full bg-[#1E3A8A] transition-all duration-200"
+                        style={{ width: `${readyPercent}%` }}
+                      />
+                    </div>
+                    <ul className="mt-3 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                      {reqDocs.map((docName, dIdx) => {
+                        const cbId = `scheme-${scheme.id}-doc-${dIdx}`;
+                        const docKey = canonicalReqDocs[dIdx] ?? docName;
+                        const checked = Boolean(schemeCheckedMap[docKey]);
+                        return (
+                          <li key={docKey}>
+                            <label
+                              htmlFor={cbId}
+                              className="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-lg border border-stone-200 bg-[#FAF8F5] px-3 py-2 text-xs sm:text-sm transition-colors hover:bg-stone-100"
+                            >
+                              <input
+                                id={cbId}
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => onToggleSchemeDoc(scheme.id, docKey)}
+                                className="h-4 w-4 shrink-0 rounded border-stone-300 text-[#1E3A8A] focus:ring-[#1E3A8A]"
+                              />
+                              <span
+                                className={
+                                  checked
+                                    ? 'line-through text-stone-500'
+                                    : 'font-medium text-stone-800'
+                                }
+                              >
+                                {docName}
+                              </span>
+                            </label>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                )}
 
                 {/* Suggested Official Page Update (strictly informational, labeled "Suggested update, not verified") */}
                 {checkState?.error && (
@@ -558,6 +716,29 @@ export function ResultsStep({
                     <p className="mt-2.5 text-xs sm:text-sm leading-relaxed text-stone-700">
                       {checkState.data.summary[lang]}
                     </p>
+                    {checkState.data.groundingSources &&
+                      checkState.data.groundingSources.length > 0 && (
+                        <div className="mt-2.5 border-t border-stone-200/80 pt-2">
+                          <p className="text-xs font-semibold text-stone-700">
+                            {UI_COPY.chat.webSearchSourcesHeading[lang]}:
+                          </p>
+                          <ul className="mt-1 space-y-1">
+                            {checkState.data.groundingSources.map((src) => (
+                              <li key={src.uri}>
+                                <a
+                                  href={src.uri}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#1E3A8A] underline underline-offset-4 hover:text-[#172E6E] break-all"
+                                >
+                                  <span>{src.title}</span>
+                                  <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                </a>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
                     <p className="mt-2 text-xs text-stone-500">
                       {UI_COPY.results.suggestedDisclaimer[lang]}
                     </p>
@@ -715,8 +896,8 @@ export function ResultsStep({
                   </div>
                 )}
 
-                {/* Required Documents Disclosure */}
-                {isDocsOpen && (
+                {/* Required Documents Disclosure for Not Eligible cards */}
+                {!isActionable && isDocsOpen && (
                   <div className="mt-4 border-t border-stone-200 pt-4">
                     <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 text-xs sm:text-sm text-stone-700 list-disc pl-5">
                       {scheme.required_documents[lang].map((docName) => (
@@ -726,7 +907,7 @@ export function ResultsStep({
                   </div>
                 )}
 
-                {/* Card Footer: Official Portal Link + Availability Check + Check Official Page + Disclosures */}
+                {/* Card Footer: Official Portal Link + Neutral Availability Note + Check Official Page + Disclosures */}
                 <div className="mt-5 flex flex-col gap-3 border-t border-stone-200 pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                   <div className="flex flex-wrap items-center gap-3">
                     <a
@@ -740,14 +921,17 @@ export function ResultsStep({
                     </a>
 
                     {linkStatus === 'unavailable' && (
-                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-800">
-                        <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+                      <span
+                        role="status"
+                        className="inline-flex items-center gap-1.5 rounded-md border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-medium text-stone-600"
+                      >
+                        <Info className="h-4 w-4 shrink-0 text-stone-500" aria-hidden="true" />
                         <span>{UI_COPY.results.linkUnavailableNote[lang]}</span>
                       </span>
                     )}
 
                     {linkStatus === 'checking' && (
-                      <span className="text-xs text-stone-500">
+                      <span role="status" className="text-xs text-stone-500">
                         {UI_COPY.results.linkCheckingNote[lang]}
                       </span>
                     )}
@@ -797,19 +981,21 @@ export function ResultsStep({
                       )}
                     </button>
 
-                    <button
-                      type="button"
-                      aria-expanded={isDocsOpen}
-                      onClick={() => toggleRequiredDocs(scheme.id)}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 px-2 text-xs sm:text-sm font-medium text-stone-600 hover:text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] whitespace-nowrap"
-                    >
-                      <span>{UI_COPY.results.documentsToggleShow[lang]}</span>
-                      {isDocsOpen ? (
-                        <ChevronUp className="h-4 w-4" aria-hidden="true" />
-                      ) : (
-                        <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                      )}
-                    </button>
+                    {!isActionable && (
+                      <button
+                        type="button"
+                        aria-expanded={isDocsOpen}
+                        onClick={() => toggleRequiredDocs(scheme.id)}
+                        className="inline-flex min-h-[44px] items-center gap-1.5 px-2 text-xs sm:text-sm font-medium text-stone-600 hover:text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] whitespace-nowrap"
+                      >
+                        <span>{UI_COPY.results.documentsToggleShow[lang]}</span>
+                        {isDocsOpen ? (
+                          <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </button>
+                    )}
                   </div>
                 </div>
               </article>
@@ -818,8 +1004,24 @@ export function ResultsStep({
         )}
       </div>
 
+      {/* Deterministic What-If Simulator */}
+      <WhatIfSimulator
+        lang={lang}
+        profile={profile}
+        provenance={provenance}
+        schemes={schemes}
+      />
+
       {/* Grounded Q&A Chat ("Ask about my results") */}
-      <GroundedChatPanel lang={lang} profile={profile} provenance={provenance} />
+      <GroundedChatPanel
+        lang={lang}
+        profile={profile}
+        provenance={provenance}
+        schemeUrls={schemes.map((s) => s.source_url)}
+        messages={chatMessages}
+        onMessagesChange={onChatMessagesChange}
+        hasConfirmedProfile={true}
+      />
     </section>
   );
 }

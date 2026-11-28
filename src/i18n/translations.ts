@@ -263,6 +263,13 @@ export const UI_COPY = {
     hi: 'स्कीम साथी',
     kn: 'ಸ್ಕೀಮ್ ಸಾಥಿ',
   },
+  header: {
+    textSizeToggleAria: {
+      en: 'Toggle larger text size',
+      hi: 'बड़ा टेक्स्ट आकार बदलें',
+      kn: 'ದೊಡ್ಡ ಅಕ್ಷರ ಗಾತ್ರವನ್ನು ಬದಲಾಯಿಸಿ',
+    },
+  },
   steps: {
     upload: { en: '1. Upload', hi: '1. अपलोड', kn: '1. ಅಪ್‌ಲೋಡ್' },
     review: { en: '2. Review', hi: '2. समीक्षा', kn: '2. ಪರಿಶೀಲನೆ' },
@@ -446,6 +453,111 @@ export const UI_COPY = {
       hi: 'पात्रता देखने से पहले कृपया ऊपर प्रत्येक विरोधाभासी फ़ील्ड के लिए मान चुनें।',
       kn: 'ಅರ್ಹತೆ ಪರಿಶೀಲಿಸುವ ಮೊದಲು ದಯವಿಟ್ಟು ಮೇಲಿನ ದ್ವಂದ್ವ ಮೌಲ್ಯಗಳಲ್ಲಿ ಒಂದನ್ನು ಆರಿಸಿ.',
     },
+    voiceTitle: {
+      en: 'Speak your details',
+      hi: 'अपना विवरण बोलकर भरें',
+      kn: 'ನಿಮ್ಮ ವಿವರಗಳನ್ನು ಮಾತನಾಡಿ ನಮೂದಿಸಿ',
+    },
+    voiceSubtitle: {
+      en: 'Speak or type your income, category, course level, marks percentage, gender, or disability status in plain words, then review every suggestion before applying it.',
+      hi: 'अपनी आय, श्रेणी, पाठ्यक्रम, अंक प्रतिशत, लिंग या दिव्यांगता स्थिति बोलें या लिखें, और लागू करने से पहले प्रत्येक सुझाव की पुष्टि करें।',
+      kn: 'ನಿಮ್ಮ ಆದಾಯ, ವರ್ಗ, ಕೋರ್ಸ್, ಶೇಕಡಾವಾರು ಅಂಕ, ಲಿಂಗ ಅಥವಾ ವಿಕಲಚೇತನ ಸ್ಥಿತಿಯನ್ನು ಮಾತನಾಡಿ ಅಥವಾ ಟೈಪ್ ಮಾಡಿ, ನಂತರ ಪ್ರತಿಯೊಂದು ಸಲಹೆಯನ್ನು ದೃಢೀಕರಿಸಿ.',
+    },
+    voicePrivacyNote: {
+      en: 'In some browsers speech recognition is processed by the browser vendor’s service; do not speak personal identification numbers (Aadhaar, phone numbers).',
+      hi: 'कुछ ब्राउज़रों में वॉइस पहचान ब्राउज़र प्रदाता की सेवा से होती है; कृपया आधार या फ़ोन नंबर जैसी निजी पहचान संख्याएं न बोलें।',
+      kn: 'ಕೆಲವು ಬ್ರೌಸರ್‌ಗಳಲ್ಲಿ ಧ್ವನಿ ಗುರುತಿಸುವಿಕೆಯನ್ನು ಬ್ರೌಸರ್ ಸೇವೆಯು ಪ್ರಕ್ರಿಯೆಗೊಳಿಸುತ್ತದೆ; ದಯವಿಟ್ಟು ಆಧಾರ್ ಅಥವಾ ಫೋನ್ ಸಂಖ್ಯೆಗಳನ್ನು ಹೇಳಬೇಡಿ.',
+    },
+    micStart: {
+      en: 'Start speaking',
+      hi: 'बोलना शुरू करें',
+      kn: 'ಮಾತನಾಡಲು ಪ್ರಾರಂಭಿಸಿ',
+    },
+    micStop: {
+      en: 'Stop mic',
+      hi: 'माइक रोकें',
+      kn: 'ಮೈಕ್ ನಿಲ್ಲಿಸಿ',
+    },
+    listeningNow: {
+      en: 'Listening in English… speak clearly, then review the text below.',
+      hi: 'हिन्दी में सुन रहा है… स्पष्ट बोलें, फिर नीचे लिखे पाठ की पुष्टि करें।',
+      kn: 'ಕನ್ನಡದಲ್ಲಿ ಆಲಿಸಲಾಗುತ್ತಿದೆ… ಸ್ಪಷ್ಟವಾಗಿ ಮಾತನಾಡಿ, ನಂತರ ಕೆಳಗಿನ ಪಠ್ಯವನ್ನು ಪರಿಶೀಲಿಸಿ.',
+    },
+    dictatedConfirmNote: {
+      en: 'Speech captured — review or edit the transcript above before requesting field suggestions.',
+      hi: 'आवाज़ दर्ज हो गई — फ़ील्ड सुझाव लेने से पहले ऊपर लिखे पाठ को जांच लें या संपादित करें।',
+      kn: 'ಧ್ವನಿ ಪಠ್ಯವಾಗಿ ದಾಖಲಾಗಿದೆ — ಸಲಹೆಗಳನ್ನು ಪಡೆಯುವ ಮೊದಲು ಮೇಲಿನ ಪಠ್ಯವನ್ನು ಪರಿಶೀಲಿಸಿ ಅಥವಾ ತಿದ್ದುಪಡಿ ಮಾಡಿ.',
+    },
+    clearTranscriptBtn: {
+      en: 'Clear',
+      hi: 'साफ़ करें',
+      kn: 'ತೆರವುಗೊಳಿಸಿ',
+    },
+    voicePlaceholder: {
+      en: 'e.g. My family income is 1.8 lakh, OBC category, studying B.Tech 1st year with 84 percent marks.',
+      hi: 'उदा. मेरे परिवार की आय 1 लाख 80 हजार रुपये है, OBC श्रेणी, B.Tech में 84 प्रतिशत अंक हैं।',
+      kn: 'ಉದಾ. ನಮ್ಮ ಕುಟುಂಬದ ಆದಾಯ 1.8 ಲಕ್ಷ, OBC ವರ್ಗ, B.Tech ಓದುತ್ತಿದ್ದೇನೆ, 84 ಶೇಕಡಾ ಅಂಕ.',
+    },
+    parseTranscriptBtn: {
+      en: 'Suggest fields from transcript',
+      hi: 'टेक्स्ट से फ़ील्ड सुझाव निकालें',
+      kn: 'ಪಠ್ಯದಿಂದ ಕ್ಷೇತ್ರ ಸಲಹೆಗಳನ್ನು ಪಡೆಯಿರಿ',
+    },
+    parsingTranscriptBtn: {
+      en: 'Finding profile suggestions…',
+      hi: 'सुझाव निकाले जा रहे हैं…',
+      kn: 'ಸಲಹೆಗಳನ್ನು ಪಡೆಯಲಾಗುತ್ತಿದೆ…',
+    },
+    suggestionsHeading: {
+      en: 'Suggested fields (review and accept individually)',
+      hi: 'सुझाए गए विवरण (प्रत्येक की जांच कर स्वीकार करें)',
+      kn: 'ಸೂಚಿಸಲಾದ ವಿವರಗಳು (ಒಂದೊಂದಾಗಿ ಪರಿಶೀಲಿಸಿ ಸ್ವೀಕರಿಸಿ)',
+    },
+    acceptBtn: {
+      en: 'Accept',
+      hi: 'स्वीकार करें',
+      kn: 'ಸ್ವೀಕರಿಸಿ',
+    },
+    dismissBtn: {
+      en: 'Dismiss',
+      hi: 'हटाएं',
+      kn: 'ತಿರಸ್ಕರಿಸಿ',
+    },
+    noSuggestionsNote: {
+      en: 'No valid scholarship profile fields were detected in that transcript. Try mentioning income, category, course level, percentage, gender, or disability status.',
+      hi: 'इस टेक्स्ट में कोई स्पष्ट प्रोफ़ाइल फ़ील्ड नहीं मिला। कृपया आय, श्रेणी, पाठ्यक्रम या प्रतिशत स्पष्ट रूप से बताएं।',
+      kn: 'ಈ ಪಠ್ಯದಲ್ಲಿ ಯಾವುದೇ ಸ್ಪಷ್ಟ ವಿವರಗಳು ಕಂಡುಬಂದಿಲ್ಲ. ದಯವಿಟ್ಟು ಆದಾಯ, ವರ್ಗ, ಕೋರ್ಸ್ ಅಥವಾ ಅಂಕಗಳನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ತಿಳಿಸಿ.',
+    },
+    recordAudioBtn: {
+      en: 'Record audio (Gemini)',
+      hi: 'ऑडियो रिकॉर्ड करें (Gemini)',
+      kn: 'ಆಡಿಯೋ ರೆಕಾರ್ಡ್ ಮಾಡಿ (Gemini)',
+    },
+    stopAndTranscribeBtn: {
+      en: 'Stop & transcribe',
+      hi: 'रोकें और ट्रांसक्राइब करें',
+      kn: 'ನಿಲ್ಲಿಸಿ ಮತ್ತು ಪಠ್ಯವಾಗಿಸಿ',
+    },
+    transcribingAudio: {
+      en: 'Transcribing audio with Gemini…',
+      hi: 'Gemini से ऑडियो ट्रांसक्राइब हो रहा है…',
+      kn: 'Gemini ಮೂಲಕ ಆಡಿಯೋವನ್ನು ಪಠ್ಯವಾಗಿಸಲಾಗುತ್ತಿದೆ…',
+    },
+    recordingNow: {
+      en: 'Recording microphone audio… click Stop & transcribe when finished.',
+      hi: 'माइक्रोफ़ोन ऑडियो रिकॉर्ड हो रहा है… पूरा होने पर रोकें दबाएं।',
+      kn: 'ಮೈಕ್ರೋಫೋನ್ ಆಡಿಯೋ ರೆಕಾರ್ಡ್ ಆಗುತ್ತಿದೆ… ಮುಗಿದ ನಂತರ ನಿಲ್ಲಿಸಿ ಒತ್ತಿರಿ.',
+    },
+    audioRecordedConfirmNote: {
+      en: 'Audio transcribed — confirm or edit the text above before sending.',
+      hi: 'ऑडियो ट्रांसक्राइब हो गया — भेजने से पहले ऊपर लिखे पाठ की पुष्टि या संपादन करें।',
+      kn: 'ಆಡಿಯೋ ಪಠ್ಯವಾಗಿದೆ — ಕಳುಹಿಸುವ ಮೊದಲು ಮೇಲಿನ ಪಠ್ಯವನ್ನು ಪರಿಶೀಲಿಸಿ ಅಥವಾ ತಿದ್ದುಪಡಿ ಮಾಡಿ.',
+    },
+    audioPrivacyNote: {
+      en: 'Recorded audio is sent once in memory to Gemini for transcription and never stored or logged.',
+      hi: 'रिकॉर्ड किया गया ऑडियो केवल एक बार मेमोरी में ट्रांसक्रिप्शन के लिए भेजा जाता है और कभी सहेजा नहीं जाता।',
+      kn: 'ರೆಕಾರ್ಡ್ ಮಾಡಿದ ಆಡಿಯೋವನ್ನು ಮೆಮೊರಿಯಲ್ಲಿ ಒಮ್ಮೆ ಮಾತ್ರ ಕಳುಹಿಸಲಾಗುತ್ತದೆ ಮತ್ತು ಎಂದಿಗೂ ಸಂಗ್ರಹಿಸಲಾಗುವುದಿಲ್ಲ.',
+    },
   },
   results: {
     guidanceNotice: {
@@ -563,9 +675,9 @@ export const UI_COPY = {
       kn: 'ಅಧಿಕೃತ ಪೋರ್ಟಲ್',
     },
     linkUnavailableNote: {
-      en: 'Official page may be slow or unavailable, try again later',
-      hi: 'आधिकारिक पेज धीमा या अनुपलब्ध हो सकता है, कृपया बाद में पुनः प्रयास करें',
-      kn: 'ಅಧಿಕೃತ ಪುಟ ನಿಧಾನವಾಗಿರಬಹುದು ಅಥವಾ ಲಭ್ಯವಿಲ್ಲದಿರಬಹುದು, ನಂತರ ಪ್ರಯತ್ನಿಸಿ',
+      en: "Couldn't check this page automatically; it may still open",
+      hi: 'इस पेज की स्वचालित जांच नहीं हो सकी; यह फिर भी खुल सकता है',
+      kn: 'ಈ ಪುಟವನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಪರಿಶೀಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ; ಆದರೂ ಇದು ತೆರೆಯಬಹುದು',
     },
     linkCheckingNote: {
       en: 'Checking official link…',
@@ -617,6 +729,113 @@ export const UI_COPY = {
       hi: 'आपकी वर्तमान प्रोफ़ाइल के लिए इस फ़िल्टर में कोई योजना नहीं है।',
       kn: 'ನಿಮ್ಮ ಪ್ರಸ್ತುತ ವಿವರಗಳಿಗೆ ಈ ವಿಭಾಗದಲ್ಲಿ ಯಾವುದೇ ಯೋಜನೆಗಳಿಲ್ಲ.',
     },
+    readAloudBtn: {
+      en: 'Read aloud',
+      hi: 'सुनें (Read aloud)',
+      kn: 'ಓದಿ ಹೇಳಿ (Read aloud)',
+    },
+    pauseAloudBtn: {
+      en: 'Pause',
+      hi: 'रोकें',
+      kn: 'ವಿರಾಮ',
+    },
+    resumeAloudBtn: {
+      en: 'Resume',
+      hi: 'फिर चलाएं',
+      kn: 'ಮುಂದುವರಿಸಿ',
+    },
+    stopAloudBtn: {
+      en: 'Stop',
+      hi: 'बंद करें',
+      kn: 'ನಿಲ್ಲಿಸಿ',
+    },
+    ttsUnavailableNote: {
+      en: 'Speech playback is not available for this language in your browser.',
+      hi: 'इस ब्राउज़र में इस भाषा के लिए आवाज़ उपलब्ध नहीं है।',
+      kn: 'ನಿಮ್ಮ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಈ ಭಾಷೆಗೆ ಧ್ವನಿ ಲಭ್ಯವಿಲ್ಲ.',
+    },
+    readinessHeading: {
+      en: 'Application readiness & document checklist',
+      hi: 'आवेदन तैयारी और दस्तावेज़ सूची',
+      kn: 'ಅರ್ಜಿ ಸಿದ್ಧತೆ ಮತ್ತು ದಾಖಲೆ ಪರಿಶೀಲನೆ',
+    },
+    readinessSubheading: {
+      en: 'Track the required certificates you already have across your Eligible and Possibly eligible schemes (kept in memory only).',
+      hi: 'अपनी पात्र और संभवतः पात्र योजनाओं के लिए तैयार दस्तावेज़ों को चिह्नित करें (केवल इस सत्र की मेमोरी में)।',
+      kn: 'ನಿಮ್ಮ ಅರ್ಹ ಮತ್ತು ಬಹುಶಃ ಅರ್ಹ ಯೋಜನೆಗಳಿಗೆ ಸಿದ್ಧವಿರುವ ದಾಖಲೆಗಳನ್ನು ಗುರುತಿಸಿ (ಮೆಮೊರಿಯಲ್ಲಿ ಮಾತ್ರ).',
+    },
+    readinessEmpty: {
+      en: 'No Eligible or Possibly eligible schemes yet. Use the What-If simulator below or edit your profile to explore options.',
+      hi: 'अभी कोई पात्र या संभवतः पात्र योजना नहीं है। नीचे What-If सिम्युलेटर या प्रोफ़ाइल संपादन आज़माएं।',
+      kn: 'ಇನ್ನೂ ಯಾವುದೇ ಅರ್ಹ ಅಥವಾ ಬಹುಶಃ ಅರ್ಹ ಯೋಜನೆಗಳಿಲ್ಲ. ಕೆಳಗಿನ What-If ಸಿಮ್ಯುಲೇಟರ್ ಅಥವಾ ಪ್ರೊಫೈಲ್ ತಿದ್ದುಪಡಿ ಪ್ರಯತ್ನಿಸಿ.',
+    },
+    copySummaryBtn: {
+      en: 'Copy summary',
+      hi: 'सारांश कॉपी करें',
+      kn: 'ಸಾರಾಂಶ ನಕಲಿಸಿ',
+    },
+    copiedBtn: {
+      en: 'Copied!',
+      hi: 'कॉपी हो गया!',
+      kn: 'ನಕಲಿಸಲಾಗಿದೆ!',
+    },
+    readyLabel: {
+      en: 'ready',
+      hi: 'तैयार',
+      kn: 'ಸಿದ್ಧ',
+    },
+  },
+  whatIf: {
+    heading: {
+      en: 'What-If Simulator',
+      hi: 'What-If सिम्युलेटर (संभावनाएं जांचें)',
+      kn: 'What-If ಸಿಮ್ಯುಲೇಟರ್ (ಬದಲಾವಣೆಗಳನ್ನು ಪರೀಕ್ಷಿಸಿ)',
+    },
+    subheading: {
+      en: 'Test how changes to income, marks percentage, category, course level, gender, or disability affect your matches immediately using the deterministic rules engine.',
+      hi: 'तुरंत जांचें कि आय, प्रतिशत, श्रेणी, पाठ्यक्रम, लिंग या दिव्यांगता में बदलाव से आपकी पात्रता पर क्या असर पड़ता है।',
+      kn: 'ಆದಾಯ, ಶೇಕಡಾವಾರು ಅಂಕ, ವರ್ಗ, ಕೋರ್ಸ್, ಲಿಂಗ ಅಥವಾ ವಿಕಲಚೇತನ ಸ್ಥಿತಿಯ ಬದಲಾವಣೆಗಳು ನಿಮ್ಮ ಅರ್ಹತೆಯನ್ನು ಹೇಗೆ ಬದಲಾಯಿಸುತ್ತವೆ ಎಂದು ತಕ್ಷಣ ಪರೀಕ್ಷಿಸಿ.',
+    },
+    bannerNotice: {
+      en: 'Simulation only, your real profile is unchanged',
+      hi: 'यह केवल सिम्युलेटर है, आपकी वास्तविक प्रोफ़ाइल अपरिवर्तित है',
+      kn: 'ಇದು ಕೇವಲ ಸಿಮ್ಯುಲೇಟರ್ ಮಾತ್ರ, ನಿಮ್ಮ ನಿಜವಾದ ಪ್ರೊಫೈಲ್ ಬದಲಾಗಿಲ್ಲ',
+    },
+    resetBtn: {
+      en: 'Reset to my profile',
+      hi: 'मेरी प्रोफ़ाइल पर रीसेट करें',
+      kn: 'ನನ್ನ ಪ್ರೊಫೈಲ್‌ಗೆ ಮರುಹೊಂದಿಸಿ',
+    },
+    explainBtn: {
+      en: 'Explain the change',
+      hi: 'बदलाव की व्याख्या करें',
+      kn: 'ಬದಲಾವಣೆಯನ್ನು ವಿವರಿಸಿ',
+    },
+    explainingBtn: {
+      en: 'Explaining changes…',
+      hi: 'बदलाव समझाए जा रहे हैं…',
+      kn: 'ಬದಲಾವಣೆಗಳನ್ನು ವಿವರಿಸಲಾಗುತ್ತಿದೆ…',
+    },
+    promptToChange: {
+      en: 'Adjust any field on the left to see immediate deterministic verdict transitions.',
+      hi: 'तत्काल पात्रता बदलाव देखने के लिए बाईं ओर किसी भी फ़ील्ड को बदलें।',
+      kn: 'ತಕ್ಷಣದ ಅರ್ಹತೆ ಬದಲಾವಣೆಗಳನ್ನು ನೋಡಲು ಎಡಭಾಗದ ಯಾವುದೇ ವಿವರವನ್ನು ಬದಲಾಯಿಸಿ.',
+    },
+    unchangedNotice: {
+      en: 'Your adjusted simulation values did not change the eligibility status of any scheme.',
+      hi: 'इन बदले हुए मानों से किसी भी योजना की पात्रता स्थिति नहीं बदली।',
+      kn: 'ನೀವು ಬದಲಾಯಿಸಿದ ಮೌಲ್ಯಗಳಿಂದ ಯಾವುದೇ ಯೋಜನೆಯ ಅರ್ಹತಾ ಸ್ಥಿತಿ ಬದಲಾಗಿಲ್ಲ.',
+    },
+    changedSchemesHeading: {
+      en: 'Schemes affected by this simulation',
+      hi: 'इस बदलाव से प्रभावित योजनाएं',
+      kn: 'ಈ ಸಿಮ್ಯುಲೇಟರ್‌ನಿಂದ ಬದಲಾದ ಯೋಜನೆಗಳು',
+    },
+    allMatchesTitle: {
+      en: 'Simulated scheme count summary',
+      hi: 'सिम्युलेटेड योजना सारांश',
+      kn: 'ಸಿಮ್ಯುಲೇಟೆಡ್ ಯೋಜನೆಗಳ ಸಾರಾಂಶ',
+    },
   },
   chat: {
     heading: {
@@ -625,37 +844,189 @@ export const UI_COPY = {
       kn: 'ನನ್ನ ಫಲಿತಾಂಶಗಳ ಕುರಿತು ಕೇಳಿ',
     },
     subheading: {
-      en: 'Grounded strictly in your profile, rule results, and verified schemes.json data. For anything outside that data, we will let you know and point to the official portal.',
-      hi: 'केवल आपकी प्रोफ़ाइल, नियम परिणामों और सत्यापित योजना डेटा पर आधारित। इसके बाहर के प्रश्नों के लिए आधिकारिक पोर्टल का लिंक दिया जाएगा।',
-      kn: 'ನಿಮ್ಮ ಪ್ರೊಫೈಲ್, ನಿಯಮ ಫಲಿತಾಂಶಗಳು ಮತ್ತು ಪರಿಶೀಲಿಸಿದ ಯೋಜನಾ ಮಾಹಿತಿಗೆ ಮಾತ್ರ ಸೀಮಿತವಾಗಿದೆ. ಹೆಚ್ಚಿನ ಮಾಹಿತಿಗಾಗಿ ಅಧಿಕೃತ ಪೋರ್ಟಲ್ ಸೂಚಿಸಲಾಗುತ್ತದೆ.',
+      en: 'Grounded strictly in your confirmed profile, deterministic rule results, and schemes.json data. General advice outside scheme rules is clearly labeled.',
+      hi: 'केवल आपकी पुष्टि की गई प्रोफ़ाइल, नियम परिणामों और schemes.json डेटा पर आधारित। योजना नियमों से बाहर की सामान्य सलाह स्पष्ट रूप से चिह्नित होगी।',
+      kn: 'ನಿಮ್ಮ ದೃಢೀಕರಿಸಿದ ಪ್ರೊಫೈಲ್, ನಿಯಮ ಫಲಿತಾಂಶಗಳು ಮತ್ತು schemes.json ಮಾಹಿತಿಗೆ ಮಾತ್ರ ಆಧಾರಿತವಾಗಿದೆ. ಸಾಮಾನ್ಯ ಮಾರ್ಗದರ್ಶನವನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ಗುರುತಿಸಲಾಗುತ್ತದೆ.',
     },
     placeholder: {
-      en: 'Ask e.g. Why am I possibly eligible? Which documents do I need first?',
-      hi: 'पूछें उदा. मैं संभवतः पात्र क्यों हूँ? मुझे पहले कौन से दस्तावेज़ चाहिए?',
-      kn: 'ಕೇಳಿ ಉದಾ: ನಾನು ಬಹುಶಃ ಅರ್ಹ ಏಕೆ? ನನಗೆ ಯಾವ ದಾಖಲೆಗಳು ಬೇಕು?',
+      en: 'Ask e.g. Why was I rejected? Which documents do I need first?',
+      hi: 'पूछें उदा. मुझे अपात्र क्यों किया गया? पहले कौन से दस्तावेज़ चाहिए?',
+      kn: 'ಕೇಳಿ ಉದಾ: ನಾನು ಏಕೆ ಅರ್ಹನಲ್ಲ? ಮೊದಲು ಯಾವ ದಾಖಲೆಗಳು ಬೇಕು?',
+    },
+    stuckPlaceholder: {
+      en: 'Describe what is blocking your application (e.g. missing caste certificate or old income certificate)…',
+      hi: 'बताएं क्या अड़चन है (उदा. जाति प्रमाण पत्र नहीं है या आय प्रमाण पत्र पुराना है)…',
+      kn: 'ನಿಮಗೆ ಎದುರಾಗಿರುವ ಸಮಸ್ಯೆಯನ್ನು ವಿವರಿಸಿ (ಉದಾ: ಜಾತಿ ಪ್ರಮಾಣಪತ್ರ ಇಲ್ಲ ಅಥವಾ ಆದಾಯ ಪ್ರಮಾಣಪತ್ರ ಹಳೆಯದಾಗಿದೆ)…',
     },
     sendBtn: {
       en: 'Ask',
       hi: 'पूछें',
       kn: 'ಕೇಳಿ',
     },
-    starters: [
+    quickModes: [
       {
-        en: 'Which schemes give me the highest annual benefit and why do I qualify?',
-        hi: 'कौन सी योजनाएं मुझे सबसे अधिक वार्षिक सहायता देती हैं और मैं क्यों पात्र हूँ?',
-        kn: 'ಯಾವ ಯೋಜನೆಗಳು ನನಗೆ ಹೆಚ್ಚಿನ ವಾರ್ಷಿಕ ನೆರವು ನೀಡುತ್ತವೆ ಮತ್ತು ನಾನು ಏಕೆ ಅರ್ಹ?',
+        id: 'rejected',
+        mode: 'standard' as const,
+        label: {
+          en: 'Why was I rejected?',
+          hi: 'मैं अपात्र क्यों हुआ?',
+          kn: 'ನಾನು ಏಕೆ ಅರ್ಹನಲ್ಲ?',
+        },
+        question: {
+          en: 'Why was I marked Not Eligible for the rejected schemes? List the exact rules and thresholds.',
+          hi: 'मुझे अस्वीकृत योजनाओं में अपात्र क्यों दिखाया गया है? सटीक नियम और सीमाएं बताएं।',
+          kn: 'ಅರ್ಹರಲ್ಲದ ಯೋಜನೆಗಳಿಗೆ ನಾನು ಏಕೆ ತಿರಸ್ಕರಿಸಲ್ಪಟ್ಟೆ? ನಿಖರ ನಿಯಮ ಮತ್ತು ಮಿತಿಗಳನ್ನು ತಿಳಿಸಿ.',
+        },
       },
       {
-        en: 'What documents should I collect for my eligible and possibly eligible schemes?',
-        hi: 'पात्र और संभवतः पात्र योजनाओं के लिए मुझे कौन से दस्तावेज़ तैयार रखने चाहिए?',
-        kn: 'ಅರ್ಹ ಮತ್ತು ಬಹುಶಃ ಅರ್ಹ ಯೋಜನೆಗಳಿಗೆ ನಾನು ಯಾವ ದಾಖಲೆಗಳನ್ನು ಸಂಗ್ರಹಿಸಬೇಕು?',
+        id: 'docs_first',
+        mode: 'standard' as const,
+        label: {
+          en: 'What documents do I need first?',
+          hi: 'मुझे पहले कौन से दस्तावेज़ चाहिए?',
+          kn: 'ಮೊದಲು ಯಾವ ದಾಖಲೆಗಳು ಬೇಕು?',
+        },
+        question: {
+          en: 'What documents do I need first for my eligible and possibly eligible schemes, prioritized by nearest deadline?',
+          hi: 'पात्र और संभवतः पात्र योजनाओं के लिए अंतिम तिथि के अनुसार मुझे सबसे पहले कौन से दस्तावेज़ तैयार रखने चाहिए?',
+          kn: 'ಹತ್ತಿರದ ಕೊನೆಯ ದಿನಾಂಕದ ಪ್ರಕಾರ ನನ್ನ ಅರ್ಹ ಮತ್ತು ಬಹುಶಃ ಅರ್ಹ ಯೋಜನೆಗಳಿಗೆ ಮೊದಲು ಯಾವ ದಾಖಲೆಗಳು ಬೇಕು?',
+        },
       },
       {
-        en: 'When will scholarship funds be credited to my bank account?',
-        hi: 'छात्रवृत्ति की राशि मेरे बैंक खाते में कब जमा होगी?',
-        kn: 'ವಿದ್ಯಾರ್ಥಿವೇತನದ ಹಣ ನನ್ನ ಬ್ಯಾಂಕ್ ಖಾತೆಗೆ ಯಾವಾಗ ಜಮೆಯಾಗುತ್ತದೆ?',
+        id: 'step_by_step',
+        mode: 'standard' as const,
+        label: {
+          en: 'Help me apply step by step',
+          hi: 'चरण-दर-चरण आवेदन में मदद करें',
+          kn: 'ಹಂತ ಹಂತವಾಗಿ ಅರ್ಜಿ ಸಲ್ಲಿಸಲು ಸಹಾಯ ಮಾಡಿ',
+        },
+        question: {
+          en: 'Help me apply step by step to my best matching scholarship based on my confirmed profile and upcoming deadlines.',
+          hi: 'मेरी पुष्टि की गई प्रोफ़ाइल और अंतिम तिथियों के अनुसार सबसे उपयुक्त छात्रवृत्ति में चरण-दर-चरण आवेदन करने में मदद करें।',
+          kn: 'ನನ್ನ ದೃಢೀಕರಿಸಿದ ಪ್ರೊಫೈಲ್ ಮತ್ತು ಕೊನೆಯ ದಿನಾಂಕಗಳ ಆಧಾರದ ಮೇಲೆ ಉತ್ತಮ ವಿದ್ಯಾರ್ಥಿವೇತನಕ್ಕೆ ಹಂತ ಹಂತವಾಗಿ ಅರ್ಜಿ ಸಲ್ಲಿಸಲು ಮಾರ್ಗದರ್ಶನ ನೀಡಿ.',
+        },
+      },
+      {
+        id: 'stuck',
+        mode: 'stuck' as const,
+        label: {
+          en: "I'm stuck",
+          hi: 'मैं अटक गया हूँ',
+          kn: 'ನನಗೆ ತೊಂದರೆಯಾಗಿದೆ',
+        },
+        question: {
+          en: '',
+          hi: '',
+          kn: '',
+        },
       },
     ],
+    stuckModeTitle: {
+      en: "I'm stuck mode active — tell us what's missing or blocking you",
+      hi: 'सहायता मोड चालू है — बताएं कि क्या समस्या है',
+      kn: 'ಸಹಾಯ ಮೋಡ್ ಸಕ್ರಿಯವಾಗಿದೆ — ಯಾವ ದಾಖಲೆ ಅಥವಾ ಸಮಸ್ಯೆ ಇದೆ ಎಂದು ತಿಳಿಸಿ',
+    },
+    stuckModeCancel: {
+      en: 'Exit stuck mode',
+      hi: 'सामान्य मोड पर लौटें',
+      kn: 'ಸಾಮಾನ್ಯ ಮೋಡ್‌ಗೆ ಹಿಂತಿರುಗಿ',
+    },
+    stuckExamples: [
+      {
+        en: "I don't have a caste certificate yet",
+        hi: 'मेरे पास अभी जाति प्रमाण पत्र नहीं है',
+        kn: 'ನನ್ನ ಬಳಿ ಇನ್ನೂ ಜಾತಿ ಪ್ರಮಾಣಪತ್ರ ಇಲ್ಲ',
+      },
+      {
+        en: 'My income certificate is older than 1 year',
+        hi: 'मेरा आय प्रमाण पत्र 1 साल से ज़्यादा पुराना है',
+        kn: 'ನನ್ನ ಆದಾಯ ಪ್ರಮಾಣಪತ್ರ 1 ವರ್ಷಕ್ಕಿಂತ ಹಳೆಯದಾಗಿದೆ',
+      },
+    ],
+    followUpsLabel: {
+      en: 'Suggested follow-ups:',
+      hi: 'अगले संभावित प्रश्न:',
+      kn: 'ಮುಂದಿನ ಪ್ರಶ್ನೆ ಸಲಹೆಗಳು:',
+    },
+    generalGuidanceBadge: {
+      en: 'General guidance, not from the scheme data',
+      hi: 'सामान्य मार्गदर्शन, योजना डेटा से नहीं',
+      kn: 'ಸಾಮಾನ್ಯ ಮಾರ್ಗದರ್ಶನ, ಯೋಜನಾ ಡೇಟಾದಿಂದ ಅಲ್ಲ',
+    },
+    dictatedConfirmNote: {
+      en: 'Speech captured — confirm or edit your question above, then press Ask to send.',
+      hi: 'आवाज़ दर्ज हो गई — भेजने से पहले अपना प्रश्न ऊपर जांच लें, फिर पूछें दबाएं।',
+      kn: 'ಧ್ವನಿ ಪಠ್ಯವಾಗಿದೆ — ಕಳುಹಿಸುವ ಮೊದಲು ನಿಮ್ಮ ಪ್ರಶ್ನೆಯನ್ನು ಪರಿಶೀಲಿಸಿ, ನಂತರ ಕೇಳಿ ಒತ್ತಿರಿ.',
+    },
+    subheadingNoProfile: {
+      en: 'Ask about scholarship rules, documents you need, or live portal notices before checking your profile. General guidance or web results outside schemes.json are clearly labeled.',
+      hi: 'प्रोफ़ाइल जांचने से पहले छात्रवृत्ति नियमों, आवश्यक दस्तावेज़ों या पोर्टल सूचनाओं के बारे में पूछें। schemes.json से बाहर की जानकारी स्पष्ट रूप से चिह्नित होगी।',
+      kn: 'ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಪರಿಶೀಲಿಸುವ ಮೊದಲು ವಿದ್ಯಾರ್ಥಿವೇತನ ನಿಯಮಗಳು, ಅಗತ್ಯ ದಾಖಲೆಗಳು ಅಥವಾ ಪೋರ್ಟಲ್ ಸೂಚನೆಗಳ ಬಗ್ಗೆ ಕೇಳಿ.',
+    },
+    taskRoleLabel: {
+      en: 'Assistant role & model:',
+      hi: 'सहायक भूमिका और मॉडल:',
+      kn: 'ಸಹಾಯಕ ಪಾತ್ರ ಮತ್ತು ಮಾದರಿ:',
+    },
+    taskRoles: {
+      general: {
+        en: 'General Advisor (gemini-4-hydrogen)',
+        hi: 'सामान्य सलाहकार (gemini-4-hydrogen)',
+        kn: 'ಸಾಮಾನ್ಯ ಸಲಹೆಗಾರ (gemini-4-hydrogen)',
+      },
+      fast: {
+        en: 'Fast Answers (gemini-3.1-flash-lite)',
+        hi: 'त्वरित उत्तर (gemini-3.1-flash-lite)',
+        kn: 'ವೇಗದ ಉತ್ತರಗಳು (gemini-3.1-flash-lite)',
+      },
+      complex: {
+        en: 'Complex Interactive Help (gemini-4-neon)',
+        hi: 'जटिल आवेदन सहायता (gemini-4-neon)',
+        kn: 'ಸಂಕೀರ್ಣ ಅರ್ಜಿ ಸಹಾಯ (gemini-4-neon)',
+      },
+      deep_reasoning: {
+        en: 'Deep Rule Reasoning (gemini-4-carbon)',
+        hi: 'गहन नियम विश्लेषण (gemini-4-carbon)',
+        kn: 'ಆಳವಾದ ನಿಯಮ ವಿಶ್ಲೇಷಣೆ (gemini-4-carbon)',
+      },
+      web_search: {
+        en: 'Google Search Grounding (gemini-4-hydrogen)',
+        hi: 'Google Search लाइव खोज (gemini-4-hydrogen)',
+        kn: 'Google Search ನೇರ ಹುಡುಕಾಟ (gemini-4-hydrogen)',
+      },
+    },
+    webSearchQuickChip: {
+      label: {
+        en: 'Search latest portal updates',
+        hi: 'ताज़ा पोर्टल अपडेट खोजें',
+        kn: 'ಇತ್ತೀಚಿನ ಪೋರ್ಟಲ್ ನವೀಕರಣ ಹುಡುಕಿ',
+      },
+      question: {
+        en: 'Search for the latest official National Scholarship Portal (NSP), AICTE Pragati, or PM-YASASVI application notices and deadline updates.',
+        hi: 'National Scholarship Portal (NSP), AICTE Pragati और PM-YASASVI की ताज़ा आधिकारिक आवेदन सूचनाएं और तिथियां खोजें।',
+        kn: 'National Scholarship Portal (NSP), AICTE Pragati ಮತ್ತು PM-YASASVI ನ ಇತ್ತೀಚಿನ ಅಧಿಕೃತ ಅರ್ಜಿ ಸೂಚನೆಗಳು ಮತ್ತು ದಿನಾಂಕಗಳನ್ನು ಹುಡುಕಿ.',
+      },
+    },
+    webSearchSourcesHeading: {
+      en: 'Google Search sources',
+      hi: 'Google Search स्रोत',
+      kn: 'Google Search ಮೂಲಗಳು',
+    },
+    floatingBtn: {
+      en: 'Ask Saathi AI',
+      hi: 'साथी AI से पूछें',
+      kn: 'ಸಾಥಿ AI ಕೇಳಿ',
+    },
+    drawerTitle: {
+      en: 'Scheme Saathi Assistant',
+      hi: 'स्कीम साथी सहायक',
+      kn: 'ಸ್ಕೀಮ್ ಸಾಥಿ ಸಹಾಯಕ',
+    },
+    closeDrawer: {
+      en: 'Close assistant',
+      hi: 'सहायक बंद करें',
+      kn: 'ಸಹಾಯಕ ಮುಚ್ಚಿ',
+    },
   },
   printPlan: {
     backBtn: {

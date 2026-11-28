@@ -20,8 +20,10 @@ import {
   mergeDocumentExtractions,
   sanitizeStudentProfile,
 } from './src/shared/validation.ts';
-import { evaluateAllSchemes } from './src/shared/eligibility.ts';
+import { compareEligibilitySimulations, evaluateAllSchemes } from './src/shared/eligibility.ts';
 import type {
+  ChatMode,
+  ChatTaskType,
   DocumentAnalysisResult,
   Language,
   ProfileProvenanceMap,
@@ -31,13 +33,17 @@ import {
   answerGroundedResultsChat,
   checkOfficialSchemeStatus,
   ClassifiedGeminiError,
-  classifyGeminiError,
+  classifyGeminiErrorWithStatus,
+  explainWhatIfChanges,
   generateBatchExplanations,
   getFriendlyErrorMessage,
   isSafeOfficialUrl,
+  parseVoiceTranscriptToProfileProposals,
   runDocumentExtraction,
   runDocumentGate,
+  transcribeAudioBuffer,
 } from './src/server/geminiService.ts';
+import { probeOfficialUrlWithRetries } from './src/server/linkChecker.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -51,6 +57,26 @@ const upload = multer({
   limits: {
     fileSize: MAX_FILE_SIZE_BYTES,
     files: MAX_FILES_PER_REQUEST,
+  },
+});
+
+const MAX_AUDIO_SIZE_BYTES = 10 * 1024 * 1024;
+const ALLOWED_AUDIO_MIMES = new Set([
+  'audio/webm',
+  'audio/wav',
+  'audio/x-wav',
+  'audio/mp3',
+  'audio/mpeg',
+  'audio/ogg',
+  'audio/mp4',
+  'audio/aac',
+]);
+
+const audioUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: MAX_AUDIO_SIZE_BYTES,
+    files: 1,
   },
 });
 
@@ -79,44 +105,6 @@ let cachedLinkStatuses: {
   checkedAt: number;
   statuses: Record<string, 'ok' | 'unavailable'>;
 } | null = null;
-
-async function probeOfficialUrl(url: string): Promise<'ok' | 'unavailable'> {
-  if (!isSafeOfficialUrl(url)) return 'unavailable';
-  const headers = {
-    'User-Agent': 'Mozilla/5.0 (compatible; SchemeSaathiLinkChecker/1.0)',
-    Accept: 'text/html,application/xhtml+xml,*/*',
-  };
-
-  try {
-    const headRes = await fetch(url, {
-      method: 'HEAD',
-      headers,
-      redirect: 'follow',
-      signal: AbortSignal.timeout(4000),
-    });
-    if (headRes.ok || headRes.status === 403 || headRes.status === 405) {
-      if (headRes.ok) return 'ok';
-    } else if (headRes.status >= 500 || headRes.status === 404) {
-      return 'unavailable';
-    }
-  } catch {
-    // Fall through to lightweight GET check
-  }
-
-  try {
-    const getRes = await fetch(url, {
-      method: 'GET',
-      headers,
-      redirect: 'follow',
-      signal: AbortSignal.timeout(4500),
-    });
-    // Drain/cancel body immediately so we don't buffer large HTML pages
-    await getRes.body?.cancel().catch(() => {});
-    return getRes.status >= 200 && getRes.status < 400 ? 'ok' : 'unavailable';
-  } catch {
-    return 'unavailable';
-  }
-}
 
 function parseLanguage(raw: unknown): Language {
   if (raw === 'hi' || raw === 'kn') return raw;
@@ -159,7 +147,7 @@ async function startServer() {
 
     const entries = await Promise.all(
       SCHEMES.map(async (scheme) => {
-        const status = await probeOfficialUrl(scheme.source_url);
+        const status = await probeOfficialUrlWithRetries(scheme.source_url);
         return [scheme.id, status] as const;
       })
     );
@@ -403,8 +391,13 @@ async function startServer() {
             writeEvent({ type: 'file_result', result: item });
             return item;
           } catch (err: unknown) {
-            const errorType =
-              err instanceof ClassifiedGeminiError ? err.errorType : classifyGeminiError(err);
+            const classified = classifyGeminiErrorWithStatus(err);
+            const errorType = classified.errorType;
+            if (!(err instanceof ClassifiedGeminiError)) {
+              console.error(
+                `[scheme-saathi] step=document_analyze errorType=${errorType} status=${classified.httpStatus ?? 'none'}`
+              );
+            }
             const friendlyError =
               err instanceof ClassifiedGeminiError
                 ? err.userMessage
@@ -451,8 +444,13 @@ async function startServer() {
       const explanations = await generateBatchExplanations(lang, cleanProfile, evaluations);
       res.json(explanations);
     } catch (err: unknown) {
-      const errorType =
-        err instanceof ClassifiedGeminiError ? err.errorType : classifyGeminiError(err);
+      const classified = classifyGeminiErrorWithStatus(err);
+      const errorType = classified.errorType;
+      if (!(err instanceof ClassifiedGeminiError)) {
+        console.error(
+          `[scheme-saathi] step=explain_batch errorType=${errorType} status=${classified.httpStatus ?? 'none'}`
+        );
+      }
       res.status(502).json({
         errorCode: 'EXPLANATION_FAILED',
         errorType,
@@ -461,11 +459,11 @@ async function startServer() {
     }
   });
 
-  // "Ask about my results" grounded Q&A chat
+  // "Ask about my results" grounded Q&A chat (10-turn history, max 500 chars, standard & stuck modes)
   app.post('/api/results/chat', apiRateLimiter, async (req: Request, res: Response) => {
     const lang = parseLanguage(req.body?.lang);
-    const question = typeof req.body?.question === 'string' ? req.body.question.trim() : '';
-    if (!question) {
+    const rawQuestion = typeof req.body?.question === 'string' ? req.body.question.trim() : '';
+    if (!rawQuestion) {
       res.status(400).json({
         errorCode: 'EMPTY_QUESTION',
         message: {
@@ -477,18 +475,60 @@ async function startServer() {
       return;
     }
 
+    if (rawQuestion.length > 500) {
+      res.status(400).json({
+        errorCode: 'QUESTION_TOO_LONG',
+        message: {
+          en: 'Please keep your question within 500 characters.',
+          hi: 'कृपया अपना प्रश्न 500 अक्षरों के भीतर रखें।',
+          kn: 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪ್ರಶ್ನೆಯನ್ನು 500 ಅಕ್ಷರಗಳ ಒಳಗೆ ಇರಿಸಿ.',
+        },
+      });
+      return;
+    }
+
+    const rawMode = req.body?.mode;
+    if (rawMode !== undefined && rawMode !== 'standard' && rawMode !== 'stuck') {
+      res.status(400).json({
+        errorCode: 'INVALID_CHAT_MODE',
+        message: {
+          en: 'Invalid chat mode parameter.',
+          hi: 'अमान्य चैट मोड पैरामीटर।',
+          kn: 'ಅಮಾನ್ಯ ಚಾಟ್ ಮೋಡ್ ಪ್ಯಾರಾಮೀಟರ್.',
+        },
+      });
+      return;
+    }
+    const mode: ChatMode = rawMode === 'stuck' ? 'stuck' : 'standard';
+
+    const allowedTasks: ChatTaskType[] = [
+      'general',
+      'fast',
+      'complex',
+      'deep_reasoning',
+      'web_search',
+    ];
+    const rawTask = req.body?.taskType;
+    const taskType: ChatTaskType = allowedTasks.includes(rawTask as ChatTaskType)
+      ? (rawTask as ChatTaskType)
+      : 'general';
+    const hasConfirmedProfile = req.body?.hasConfirmedProfile !== false;
+
     const rawProfile =
       req.body?.profile && typeof req.body.profile === 'object'
         ? (req.body.profile as Record<string, unknown>)
         : {};
     const { profile: cleanProfile } = sanitizeStudentProfile(rawProfile);
-    const provenance =
+    const defaultProvenance = createInitialProvenance('missing');
+    const provenance: ProfileProvenanceMap =
       req.body?.provenance && typeof req.body.provenance === 'object'
-        ? (req.body.provenance as ProfileProvenanceMap)
-        : createInitialProvenance('missing');
+        ? { ...defaultProvenance, ...(req.body.provenance as Partial<ProfileProvenanceMap>) }
+        : defaultProvenance;
 
     const evaluations = evaluateAllSchemes(cleanProfile, SCHEMES, provenance);
-    const rawHistory = Array.isArray(req.body?.history) ? req.body.history : [];
+    const rawHistory: unknown[] = Array.isArray(req.body?.history)
+      ? (req.body.history as unknown[])
+      : [];
     const history = rawHistory
       .filter(
         (m: unknown): m is { role: 'user' | 'assistant'; text: string } =>
@@ -496,28 +536,223 @@ async function startServer() {
           typeof m === 'object' &&
           ((m as { role?: unknown }).role === 'user' ||
             (m as { role?: unknown }).role === 'assistant') &&
-          typeof (m as { text?: unknown }).text === 'string'
+          typeof (m as { text?: unknown }).text === 'string' &&
+          (m as { text: string }).text.trim().length > 0
       )
-      .slice(-6);
+      .slice(-10)
+      .map((m) => ({
+        role: m.role,
+        text: m.text.slice(0, 600),
+      }));
 
     try {
       const reply = await answerGroundedResultsChat(
         lang,
-        question,
+        rawQuestion,
         history,
         cleanProfile,
-        evaluations
+        evaluations,
+        mode,
+        taskType,
+        hasConfirmedProfile
       );
       res.json(reply);
     } catch (err: unknown) {
-      const errorType =
-        err instanceof ClassifiedGeminiError ? err.errorType : classifyGeminiError(err);
+      const classified = classifyGeminiErrorWithStatus(err);
+      const errorType = classified.errorType;
+      if (!(err instanceof ClassifiedGeminiError)) {
+        console.error(
+          `[scheme-saathi] step=results_chat errorType=${errorType} status=${classified.httpStatus ?? 'none'}`
+        );
+      }
       res.status(502).json({
         errorCode: 'CHAT_FAILED',
         errorType,
         message: getFriendlyErrorMessage(errorType),
       });
     }
+  });
+
+  // What-If Simulator explanation endpoint — server recomputes deterministic diffs, Gemini explains only those diffs
+  app.post('/api/results/explain-whatif', apiRateLimiter, async (req: Request, res: Response) => {
+    const lang = parseLanguage(req.body?.lang);
+    const rawBaseline = req.body?.baselineProfile;
+    const rawSimulated = req.body?.simulatedProfile;
+
+    if (
+      !rawBaseline ||
+      typeof rawBaseline !== 'object' ||
+      !rawSimulated ||
+      typeof rawSimulated !== 'object'
+    ) {
+      res.status(400).json({
+        errorCode: 'INVALID_SIMULATION_INPUT',
+        message: {
+          en: 'Both baseline and simulated profile objects are required.',
+          hi: 'मूल और सिम्युलेटेड प्रोफ़ाइल दोनों आवश्यक हैं।',
+          kn: 'ಮೂಲ ಮತ್ತು ಸಿಮ್ಯುಲೇಟೆಡ್ ಪ್ರೊಫೈಲ್ ಎರಡೂ ಅಗತ್ಯವಿದೆ.',
+        },
+      });
+      return;
+    }
+
+    const { profile: cleanBaseline } = sanitizeStudentProfile(
+      rawBaseline as Record<string, unknown>
+    );
+    const { profile: cleanSimulated } = sanitizeStudentProfile(
+      rawSimulated as Record<string, unknown>
+    );
+
+    const simulation = compareEligibilitySimulations(cleanBaseline, cleanSimulated, SCHEMES);
+
+    try {
+      const result = await explainWhatIfChanges(
+        lang,
+        cleanBaseline,
+        cleanSimulated,
+        simulation.diffs
+      );
+      res.json(result);
+    } catch (err: unknown) {
+      const classified = classifyGeminiErrorWithStatus(err);
+      const errorType = classified.errorType;
+      if (!(err instanceof ClassifiedGeminiError)) {
+        console.error(
+          `[scheme-saathi] step=explain_whatif errorType=${errorType} status=${classified.httpStatus ?? 'none'}`
+        );
+      }
+      res.status(502).json({
+        errorCode: 'WHATIF_EXPLAIN_FAILED',
+        errorType,
+        message: getFriendlyErrorMessage(errorType),
+      });
+    }
+  });
+
+  // Voice transcript parser (text only, after student confirmation; never stores or logs transcripts)
+  app.post('/api/profile/parse-transcript', apiRateLimiter, async (req: Request, res: Response) => {
+    const lang = parseLanguage(req.body?.lang);
+    const transcript =
+      typeof req.body?.transcript === 'string' ? req.body.transcript.trim() : '';
+
+    if (!transcript) {
+      res.status(400).json({
+        errorCode: 'EMPTY_TRANSCRIPT',
+        message: {
+          en: 'Please provide or speak your details before requesting field suggestions.',
+          hi: 'सुझाव प्राप्त करने से पहले कृपया अपना विवरण बोलें या लिखें।',
+          kn: 'ಸಲಹೆಗಳನ್ನು ಪಡೆಯುವ ಮೊದಲು ದಯವಿಟ್ಟು ನಿಮ್ಮ ವಿವರಗಳನ್ನು ಮಾತನಾಡಿ ಅಥವಾ ನಮೂದಿಸಿ.',
+        },
+      });
+      return;
+    }
+
+    if (transcript.length > 500) {
+      res.status(400).json({
+        errorCode: 'TRANSCRIPT_TOO_LONG',
+        message: {
+          en: 'Voice transcript cannot exceed 500 characters.',
+          hi: 'वॉइस ट्रांसक्रिप्ट 500 अक्षरों से अधिक नहीं हो सकता।',
+          kn: 'ಧ್ವನಿ ಪಠ್ಯವು 500 ಅಕ್ಷರಗಳನ್ನು ಮೀರುವಂತಿಲ್ಲ.',
+        },
+      });
+      return;
+    }
+
+    try {
+      const parsed = await parseVoiceTranscriptToProfileProposals(lang, transcript);
+      res.json(parsed);
+    } catch (err: unknown) {
+      const classified = classifyGeminiErrorWithStatus(err);
+      const errorType = classified.errorType;
+      if (!(err instanceof ClassifiedGeminiError)) {
+        console.error(
+          `[scheme-saathi] step=parse_transcript errorType=${errorType} status=${classified.httpStatus ?? 'none'}`
+        );
+      }
+      res.status(502).json({
+        errorCode: 'TRANSCRIPT_PARSE_FAILED',
+        errorType,
+        message: getFriendlyErrorMessage(errorType),
+      });
+    }
+  });
+
+  // In-memory audio transcription using gemini-3.5-transcribe (never stores or logs audio/transcripts)
+  app.post('/api/audio/transcribe', apiRateLimiter, (req: Request, res: Response) => {
+    audioUpload.single('audio')(req, res, async (uploadErr: unknown) => {
+      if (uploadErr) {
+        const errObj = uploadErr as { code?: string };
+        if (errObj?.code === 'LIMIT_FILE_SIZE') {
+          res.status(400).json({
+            errorCode: 'AUDIO_TOO_LARGE',
+            message: {
+              en: 'Audio recording exceeds the 10 MB limit. Please record a shorter clip.',
+              hi: 'ऑडियो रिकॉर्डिंग 10 MB सीमा से अधिक है। कृपया छोटी रिकॉर्डिंग करें।',
+              kn: 'ಆಡಿಯೋ ರೆಕಾರ್ಡಿಂಗ್ 10 MB ಮಿತಿಯನ್ನು ಮೀರಿದೆ. ದಯವಿಟ್ಟು ಚಿಕ್ಕ ಕ್ಲಿಪ್ ರೆಕಾರ್ಡ್ ಮಾಡಿ.',
+            },
+          });
+          return;
+        }
+        res.status(400).json({
+          errorCode: 'AUDIO_UPLOAD_ERROR',
+          message: {
+            en: 'Could not read audio upload. Please try recording again.',
+            hi: 'ऑडियो अपलोड पढ़ा नहीं जा सका। कृपया फिर से रिकॉर्ड करें।',
+            kn: 'ಆಡಿಯೋ ಅಪ್‌ಲೋಡ್ ಓದಲಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ರೆಕಾರ್ಡ್ ಮಾಡಿ.',
+          },
+        });
+        return;
+      }
+
+      const file = req.file;
+      if (!file || !file.buffer || file.buffer.length === 0) {
+        res.status(400).json({
+          errorCode: 'EMPTY_AUDIO',
+          message: {
+            en: 'No audio was recorded. Please speak near your microphone and try again.',
+            hi: 'कोई ऑडियो रिकॉर्ड नहीं हुआ। कृपया माइक्रोफ़ोन के पास बोलें और पुनः प्रयास करें।',
+            kn: 'ಯಾವುದೇ ಆಡಿಯೋ ರೆಕಾರ್ಡ್ ಆಗಿಲ್ಲ. ದಯವಿಟ್ಟು ಮೈಕ್ರೋಫೋನ್ ಹತ್ತಿರ ಮಾತನಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+          },
+        });
+        return;
+      }
+
+      const lang = parseLanguage(req.body?.lang);
+      const baseMime = (file.mimetype || 'audio/webm').split(';')[0].trim().toLowerCase();
+      if (!ALLOWED_AUDIO_MIMES.has(baseMime)) {
+        file.buffer = Buffer.alloc(0);
+        res.status(400).json({
+          errorCode: 'UNSUPPORTED_AUDIO_TYPE',
+          message: {
+            en: 'Unsupported audio format. Please record using your microphone in the browser.',
+            hi: 'असमर्थित ऑडियो प्रारूप। कृपया ब्राउज़र में माइक्रोफ़ोन से रिकॉर्ड करें।',
+            kn: 'ಬೆಂಬಲಿತವಲ್ಲದ ಆಡಿಯೋ ಸ್ವರೂಪ. ದಯವಿಟ್ಟು ಬ್ರೌಸರ್ ಮೈಕ್ರೋಫೋನ್ ಬಳಸಿ ರೆಕಾರ್ಡ್ ಮಾಡಿ.',
+          },
+        });
+        return;
+      }
+
+      try {
+        const result = await transcribeAudioBuffer(lang, file.buffer, baseMime);
+        res.json(result);
+      } catch (err: unknown) {
+        const classified = classifyGeminiErrorWithStatus(err);
+        const errorType = classified.errorType;
+        if (!(err instanceof ClassifiedGeminiError)) {
+          console.error(
+            `[scheme-saathi] step=audio_transcribe errorType=${errorType} status=${classified.httpStatus ?? 'none'}`
+          );
+        }
+        res.status(502).json({
+          errorCode: 'AUDIO_TRANSCRIBE_FAILED',
+          errorType,
+          message: getFriendlyErrorMessage(errorType),
+        });
+      } finally {
+        file.buffer = Buffer.alloc(0);
+      }
+    });
   });
 
   // Optional "Check official page" per scheme — labeled "Suggested update, not verified"
@@ -544,8 +779,13 @@ async function startServer() {
         const suggestedUpdate = await checkOfficialSchemeStatus(scheme);
         res.json({ suggestedUpdate });
       } catch (err: unknown) {
-        const errorType =
-          err instanceof ClassifiedGeminiError ? err.errorType : classifyGeminiError(err);
+        const classified = classifyGeminiErrorWithStatus(err);
+        const errorType = classified.errorType;
+        if (!(err instanceof ClassifiedGeminiError)) {
+          console.error(
+            `[scheme-saathi] step=check_official errorType=${errorType} status=${classified.httpStatus ?? 'none'}`
+          );
+        }
         res.status(502).json({
           errorCode: 'OFFICIAL_CHECK_FAILED',
           errorType,
@@ -571,9 +811,10 @@ async function startServer() {
     });
   }
 
-  // Cloud Run sets PORT (default 8080 in production; 3000 in local dev preview)
-  const defaultPort = process.env.NODE_ENV === 'production' ? 8080 : 3000;
-  const port = Number(process.env.PORT) || defaultPort;
+  // In development (AI Studio preview), nginx occupies PORT=8080 and proxies to port 3000.
+  // In production (Cloud Run Dockerfile), listen on process.env.PORT (default 8080).
+  const port =
+    process.env.NODE_ENV === 'production' ? Number(process.env.PORT) || 8080 : 3000;
 
   app.listen(port, '0.0.0.0', () => {
     console.log(`Scheme Saathi server listening on http://0.0.0.0:${port}`);

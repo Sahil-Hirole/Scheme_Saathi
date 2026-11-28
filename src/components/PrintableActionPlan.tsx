@@ -1,6 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import {
-  AlertTriangle,
   ArrowLeft,
   Calendar,
   CheckCircle2,
@@ -26,6 +25,8 @@ import {
   formatVerifiedDate,
   UI_COPY,
 } from '../i18n/translations.ts';
+import { useSpeechSynthesis } from '../utils/useSpeech.ts';
+import { ReadAloudControls } from './ReadAloudControls.tsx';
 
 interface PrintableActionPlanProps {
   lang: Language;
@@ -34,6 +35,8 @@ interface PrintableActionPlanProps {
   evaluations: SchemeEvaluation[];
   aiBatch: BatchExplanationResponse | null;
   linkStatuses: Record<string, LinkReachability>;
+  checkedDocsByScheme: Record<string, Record<string, boolean>>;
+  onToggleSchemeDoc: (schemeId: string, docName: string) => void;
   onDownloadIcs: () => void;
   onBackToResults: () => void;
 }
@@ -45,10 +48,12 @@ export function PrintableActionPlan({
   evaluations,
   aiBatch,
   linkStatuses,
+  checkedDocsByScheme,
+  onToggleSchemeDoc,
   onDownloadIcs,
   onBackToResults,
 }: PrintableActionPlanProps) {
-  const [checkedDocs, setCheckedDocs] = useState<Record<string, boolean>>({});
+  const tts = useSpeechSynthesis(lang);
 
   const actionableByDeadline = useMemo(
     () =>
@@ -61,26 +66,54 @@ export function PrintableActionPlan({
   );
 
   const uniqueDocuments = useMemo(() => {
-    const map = new Map<string, string[]>();
+    const map = new Map<string, { schemeId: string; schemeName: string; docKey: string }[]>();
     for (const ev of actionableByDeadline) {
-      for (const docName of ev.scheme.required_documents[lang]) {
+      const localizedDocs = ev.scheme.required_documents[lang];
+      const canonicalDocs = ev.scheme.required_documents.en;
+      for (let i = 0; i < localizedDocs.length; i++) {
+        const docName = localizedDocs[i];
+        const docKey = canonicalDocs[i] ?? docName;
         const existing = map.get(docName);
+        const ref = { schemeId: ev.scheme.id, schemeName: ev.scheme.name[lang], docKey };
         if (existing) {
-          existing.push(ev.scheme.name[lang]);
+          existing.push(ref);
         } else {
-          map.set(docName, [ev.scheme.name[lang]]);
+          map.set(docName, [ref]);
         }
       }
     }
-    return Array.from(map.entries()).map(([docName, schemeNames]) => ({
+    return Array.from(map.entries()).map(([docName, schemeRefs]) => ({
       docName,
-      schemeNames,
+      schemeRefs,
+      schemeNames: schemeRefs.map((r) => r.schemeName),
+      isChecked: schemeRefs.some((r) => Boolean(checkedDocsByScheme[r.schemeId]?.[r.docKey])),
     }));
-  }, [actionableByDeadline, lang]);
+  }, [actionableByDeadline, checkedDocsByScheme, lang]);
 
-  const toggleDoc = (docName: string) => {
-    setCheckedDocs((prev) => ({ ...prev, [docName]: !prev[docName] }));
+  const toggleDoc = (schemeRefs: { schemeId: string; docKey: string }[]) => {
+    for (const ref of schemeRefs) {
+      onToggleSchemeDoc(ref.schemeId, ref.docKey);
+    }
   };
+
+  const planReadAloudText = useMemo(() => {
+    const parts: string[] = [UI_COPY.printPlan.heading[lang]];
+    if (aiBatch?.overallSummary) {
+      parts.push(aiBatch.overallSummary);
+    }
+    for (const ev of actionableByDeadline) {
+      parts.push(
+        `${ev.scheme.name[lang]}. ${UI_COPY.results.verdicts[ev.verdict][lang]}. ${UI_COPY.results.deadlinePrefix[lang]} ${formatVerifiedDate(ev.scheme.application_deadline, lang)}.`
+      );
+      const aiPlan = aiBatch?.schemes[ev.scheme.id];
+      if (aiPlan) {
+        parts.push(aiPlan.explanation);
+      }
+    }
+    return parts.join(' ');
+  }, [actionableByDeadline, aiBatch, lang]);
+
+  const planTtsId = 'printable-action-plan';
 
   return (
     <section
@@ -99,6 +132,19 @@ export function PrintableActionPlan({
         </button>
 
         <div className="flex flex-wrap items-center gap-3">
+          <ReadAloudControls
+            id={planTtsId}
+            text={planReadAloudText}
+            lang={lang}
+            activeId={tts.activeId}
+            status={tts.status}
+            onPlay={tts.play}
+            onPause={tts.pause}
+            onResume={tts.resume}
+            onStop={tts.stop}
+            size="regular"
+          />
+
           <button
             type="button"
             disabled={actionableByDeadline.length === 0}
@@ -119,6 +165,12 @@ export function PrintableActionPlan({
           </button>
         </div>
       </div>
+
+      {tts.unavailableNoticeForId === planTtsId && (
+        <p className="no-print mb-4 rounded-lg border border-stone-200 bg-stone-50 px-4 py-2.5 text-xs text-stone-700">
+          {UI_COPY.results.ttsUnavailableNote[lang]}
+        </p>
+      )}
 
       {/* Guidance Disclaimer */}
       <div className="mb-6 flex items-start gap-2.5 rounded-xl border border-stone-300 bg-white p-4 text-xs sm:text-sm text-stone-800">
@@ -218,20 +270,19 @@ export function PrintableActionPlan({
                 {UI_COPY.printPlan.checklistTitle[lang]}
               </h2>
               <ul className="mt-3 divide-y divide-stone-200 border-t border-stone-200">
-                {uniqueDocuments.map(({ docName, schemeNames }, idx) => {
+                {uniqueDocuments.map(({ docName, schemeRefs, schemeNames, isChecked }, idx) => {
                   const checkboxId = `checklist-doc-${idx}`;
-                  const isChecked = Boolean(checkedDocs[docName]);
                   return (
                     <li key={docName} className="py-3">
                       <label
                         htmlFor={checkboxId}
-                        className="flex min-h-[40px] cursor-pointer items-start gap-3 text-sm"
+                        className="flex min-h-[44px] cursor-pointer items-start gap-3 text-sm"
                       >
                         <input
                           id={checkboxId}
                           type="checkbox"
                           checked={isChecked}
-                          onChange={() => toggleDoc(docName)}
+                          onChange={() => toggleDoc(schemeRefs)}
                           className="mt-1 h-4 w-4 shrink-0 rounded border-stone-300 text-[#1E3A8A] focus:ring-[#1E3A8A]"
                         />
                         <span className="min-w-0 flex-1">
@@ -341,8 +392,11 @@ export function PrintableActionPlan({
                         </a>
 
                         {linkState === 'unavailable' && (
-                          <span className="inline-flex items-center gap-1 font-medium text-amber-800">
-                            <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span
+                            role="status"
+                            className="inline-flex items-center gap-1.5 rounded-md border border-stone-200 bg-stone-50 px-2 py-1 font-medium text-stone-600"
+                          >
+                            <Info className="h-3.5 w-3.5 shrink-0 text-stone-500" aria-hidden="true" />
                             <span>{UI_COPY.results.linkUnavailableNote[lang]}</span>
                           </span>
                         )}

@@ -1,5 +1,19 @@
 import { useState } from 'react';
-import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  AudioLines,
+  Check,
+  CheckCircle2,
+  Loader2,
+  Mic,
+  MicOff,
+  Sparkles,
+  Square,
+  X,
+} from 'lucide-react';
 import type {
   CategoryValue,
   CourseLevelValue,
@@ -12,11 +26,14 @@ import type {
   ProfileFieldKey,
   ProfileProvenanceMap,
   StudentProfile,
+  TrilingualText,
+  VoiceFieldProposal,
 } from '../shared/types.ts';
 import { MAX_INCOME_INCLUSIVE } from '../shared/validation.ts';
 import { formatProvenanceLabel } from '../shared/eligibility.ts';
 import {
   CATEGORY_OPTIONS,
+  CONFIDENCE_LABELS,
   COURSE_LEVEL_OPTIONS,
   DISABILITY_OPTIONS,
   FIELD_LABELS,
@@ -24,6 +41,12 @@ import {
   GENDER_OPTIONS,
   UI_COPY,
 } from '../i18n/translations.ts';
+import { requestVoiceTranscriptParse, TrilingualApiError } from '../utils/apiClient.ts';
+import {
+  getSpeechRecognitionUnsupportedReason,
+  useAudioRecorder,
+  useSpeechRecognition,
+} from '../utils/useSpeech.ts';
 
 interface ReviewStepProps {
   lang: Language;
@@ -56,6 +79,66 @@ export function ReviewStep({
 }: ReviewStepProps) {
   const [incomeInputError, setIncomeInputError] = useState<string | null>(null);
   const [percentageInputError, setPercentageInputError] = useState<string | null>(null);
+
+  // Voice input / transcript suggestion state (never auto-fills, student accepts individually)
+  const [voiceTranscript, setVoiceTranscript] = useState('');
+  const [isParsingTranscript, setIsParsingTranscript] = useState(false);
+  const [parseError, setParseError] = useState<TrilingualText | null>(null);
+  const [voiceProposals, setVoiceProposals] = useState<VoiceFieldProposal[]>([]);
+  const [hasParsedEmpty, setHasParsedEmpty] = useState(false);
+
+  const speech = useSpeechRecognition(lang, (text) => {
+    setVoiceTranscript(text.slice(0, 500));
+  });
+
+  const audioRecorder = useAudioRecorder(lang, (text) => {
+    setVoiceTranscript(text.slice(0, 500));
+  });
+
+  const handleParseTranscript = async () => {
+    const trimmed = voiceTranscript.trim();
+    if (!trimmed || isParsingTranscript) return;
+    setIsParsingTranscript(true);
+    setParseError(null);
+    setHasParsedEmpty(false);
+
+    try {
+      const resp = await requestVoiceTranscriptParse({
+        lang,
+        transcript: trimmed,
+      });
+      setVoiceProposals(resp.proposals);
+      if (resp.proposals.length === 0) {
+        setHasParsedEmpty(true);
+      }
+    } catch (err: unknown) {
+      const msg: TrilingualText =
+        err instanceof TrilingualApiError
+          ? err.trilingual
+          : {
+              en: 'Could not extract suggestions from transcript right now. Please edit fields manually or retry.',
+              hi: 'अभी ट्रांसक्रिप्ट से सुझाव नहीं निकाले जा सके। कृपया फ़ील्ड स्वयं संपादित करें या पुनः प्रयास करें।',
+              kn: 'ಈಗ ಪಠ್ಯದಿಂದ ಸಲಹೆಗಳನ್ನು ಪಡೆಯಲಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಸ್ವಯಂ ತಿದ್ದುಪಡಿ ಮಾಡಿ ಅಥವಾ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+            };
+      setParseError(msg);
+    } finally {
+      setIsParsingTranscript(false);
+    }
+  };
+
+  const handleAcceptProposal = (proposal: VoiceFieldProposal) => {
+    if (proposal.field === 'income') setIncomeInputError(null);
+    if (proposal.field === 'percentage') setPercentageInputError(null);
+    onUpdateFieldManual(
+      proposal.field,
+      proposal.proposedValue as StudentProfile[typeof proposal.field]
+    );
+    setVoiceProposals((prev) => prev.filter((p) => p.field !== proposal.field));
+  };
+
+  const handleDismissProposal = (field: ProfileFieldKey) => {
+    setVoiceProposals((prev) => prev.filter((p) => p.field !== field));
+  };
 
   const unresolvedConflicts = conflicts.filter((c) => !resolvedConflictFields.has(c.field));
 
@@ -234,6 +317,288 @@ export function ReviewStep({
           </div>
         </div>
       )}
+
+      {/* Speak Your Details (Browser Web Speech API -> Editable Transcript -> Individual Suggestions) */}
+      <div className="mt-6 rounded-xl border border-stone-200 bg-white p-5 sm:p-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h2 className="text-base font-bold text-stone-900">{UI_COPY.review.voiceTitle[lang]}</h2>
+            <p className="mt-1 text-xs sm:text-sm leading-relaxed text-stone-600">
+              {UI_COPY.review.voiceSubtitle[lang]}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {speech.canUseMic && (
+              <button
+                type="button"
+                id="review-voice-mic-btn"
+                disabled={audioRecorder.isRecording || audioRecorder.isTranscribing}
+                aria-pressed={speech.isListening}
+                onClick={() =>
+                  speech.isListening
+                    ? speech.stopListening()
+                    : speech.startListening(voiceTranscript)
+                }
+                className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-4 py-2 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] disabled:opacity-50 ${
+                  speech.isListening
+                    ? 'border-red-300 bg-red-50 text-red-800 hover:bg-red-100'
+                    : 'border-[#1E3A8A] bg-blue-50/50 text-[#1E3A8A] hover:bg-blue-50'
+                }`}
+              >
+                {speech.isListening ? (
+                  <>
+                    <MicOff className="h-4 w-4 animate-pulse" aria-hidden="true" />
+                    <span>{UI_COPY.review.micStop[lang]}</span>
+                  </>
+                ) : (
+                  <>
+                    <Mic className="h-4 w-4" aria-hidden="true" />
+                    <span>{UI_COPY.review.micStart[lang]}</span>
+                  </>
+                )}
+              </button>
+            )}
+
+            {audioRecorder.supported && (
+              <button
+                type="button"
+                id="review-audio-record-btn"
+                disabled={speech.isListening || audioRecorder.isTranscribing}
+                aria-pressed={audioRecorder.isRecording}
+                onClick={() =>
+                  audioRecorder.isRecording
+                    ? audioRecorder.stopRecording()
+                    : void audioRecorder.startRecording(voiceTranscript)
+                }
+                className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-4 py-2 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] disabled:opacity-50 ${
+                  audioRecorder.isRecording
+                    ? 'border-red-300 bg-red-50 text-red-800 hover:bg-red-100'
+                    : 'border-stone-300 bg-stone-50 text-stone-800 hover:bg-stone-100'
+                }`}
+              >
+                {audioRecorder.isTranscribing ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin text-[#1E3A8A]" aria-hidden="true" />
+                    <span>{UI_COPY.review.transcribingAudio[lang]}</span>
+                  </>
+                ) : audioRecorder.isRecording ? (
+                  <>
+                    <Square className="h-3.5 w-3.5 fill-current animate-pulse" aria-hidden="true" />
+                    <span>
+                      {UI_COPY.review.stopAndTranscribeBtn[lang]} ({audioRecorder.recordingSeconds}s)
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <AudioLines className="h-4 w-4 text-[#1E3A8A]" aria-hidden="true" />
+                    <span>{UI_COPY.review.recordAudioBtn[lang]}</span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Mandatory Speech Recognition & Gemini Audio Privacy Note */}
+        <p className="mt-3 text-xs leading-relaxed text-stone-600">
+          {UI_COPY.review.voicePrivacyNote[lang]}{' '}
+          {audioRecorder.supported ? UI_COPY.review.audioPrivacyNote[lang] : ''}
+        </p>
+
+        {/* Friendly Fallback Notice if SpeechRecognition is Unsupported / Unavailable */}
+        {!speech.canUseMic && (
+          <p className="mt-2.5 rounded-lg border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs text-stone-700">
+            {speech.error
+              ? speech.error[lang]
+              : getSpeechRecognitionUnsupportedReason(lang)[lang]}
+          </p>
+        )}
+
+        {/* Live Listening / Recording / Transcribing Indicators */}
+        {speech.isListening && (
+          <p
+            aria-live="polite"
+            className="mt-3 rounded-lg border border-red-200 bg-red-50/70 px-3.5 py-2 text-xs font-medium text-red-900"
+          >
+            {UI_COPY.review.listeningNow[lang]}
+          </p>
+        )}
+
+        {audioRecorder.isRecording && (
+          <p
+            aria-live="polite"
+            className="mt-3 rounded-lg border border-red-200 bg-red-50/70 px-3.5 py-2 text-xs font-medium text-red-900"
+          >
+            {UI_COPY.review.recordingNow[lang]} ({audioRecorder.recordingSeconds}s / 60s)
+          </p>
+        )}
+
+        {audioRecorder.isTranscribing && (
+          <p
+            aria-live="polite"
+            className="mt-3 flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50/60 px-3.5 py-2 text-xs font-medium text-[#1E3A8A]"
+          >
+            <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />
+            <span>{UI_COPY.review.transcribingAudio[lang]}</span>
+          </p>
+        )}
+
+        {/* Live Permission / Recognition Error */}
+        {speech.canUseMic && speech.error && (
+          <div
+            role="alert"
+            className="mt-3 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50/80 p-3 text-xs text-amber-950"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+            <span>{speech.error[lang]}</span>
+          </div>
+        )}
+
+        {audioRecorder.error && (
+          <div
+            role="alert"
+            className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50/80 p-3 text-xs text-red-900"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" aria-hidden="true" />
+            <span>{audioRecorder.error[lang]}</span>
+          </div>
+        )}
+
+        {/* Editable Transcript Box + Explicit Confirmation Button */}
+        <div className="mt-3">
+          <label htmlFor="review-voice-transcript" className="sr-only">
+            {UI_COPY.review.voiceTitle[lang]}
+          </label>
+          <textarea
+            id="review-voice-transcript"
+            rows={2}
+            maxLength={500}
+            aria-live="polite"
+            value={voiceTranscript}
+            onChange={(e) => setVoiceTranscript(e.target.value)}
+            placeholder={UI_COPY.review.voicePlaceholder[lang]}
+            className="w-full rounded-lg border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/20"
+          />
+
+          {!speech.isListening &&
+            !audioRecorder.isRecording &&
+            !audioRecorder.isTranscribing &&
+            (speech.hasDictatedDraft || audioRecorder.hasRecordedDraft) &&
+            voiceTranscript.trim().length > 0 && (
+              <p className="mt-2 rounded-lg border border-blue-200 bg-blue-50/60 px-3 py-2 text-xs font-medium text-[#1E3A8A]">
+                {audioRecorder.hasRecordedDraft
+                  ? UI_COPY.review.audioRecordedConfirmNote[lang]
+                  : UI_COPY.review.dictatedConfirmNote[lang]}
+              </p>
+            )}
+
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="font-mono-tabular text-xs text-stone-500">
+                {voiceTranscript.length}/500
+              </span>
+              {voiceTranscript.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVoiceTranscript('');
+                    speech.clearDictatedDraft();
+                    audioRecorder.clearRecordedDraft();
+                    setVoiceProposals([]);
+                    setHasParsedEmpty(false);
+                  }}
+                  className="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold text-stone-600 underline underline-offset-4 hover:text-stone-900"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{UI_COPY.review.clearTranscriptBtn[lang]}</span>
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              id="suggest-fields-from-transcript-btn"
+              disabled={isParsingTranscript || voiceTranscript.trim().length === 0}
+              onClick={() => void handleParseTranscript()}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-stone-300 bg-stone-50 px-4 py-2 text-xs sm:text-sm font-semibold text-stone-800 transition-colors hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] disabled:opacity-50 whitespace-nowrap"
+            >
+              {isParsingTranscript ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin text-[#1E3A8A]" aria-hidden="true" />
+                  <span>{UI_COPY.review.parsingTranscriptBtn[lang]}</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4 text-[#1E3A8A]" aria-hidden="true" />
+                  <span>{UI_COPY.review.parseTranscriptBtn[lang]}</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {parseError && (
+          <div
+            role="alert"
+            className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50/80 p-3 text-xs text-red-900"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" aria-hidden="true" />
+            <span>{parseError[lang]}</span>
+          </div>
+        )}
+
+        {hasParsedEmpty && voiceProposals.length === 0 && !parseError && (
+          <p className="mt-3 rounded-lg border border-stone-200 bg-stone-50 p-3 text-xs text-stone-700">
+            {UI_COPY.review.noSuggestionsNote[lang]}
+          </p>
+        )}
+
+        {/* Field-by-Field Suggestions (Require explicit Accept or Dismiss) */}
+        {voiceProposals.length > 0 && (
+          <div className="mt-4 border-t border-stone-200 pt-4">
+            <h3 className="text-xs sm:text-sm font-bold text-stone-900">
+              {UI_COPY.review.suggestionsHeading[lang]}
+            </h3>
+            <ul className="mt-2.5 space-y-2">
+              {voiceProposals.map((prop) => (
+                <li
+                  key={prop.field}
+                  className="flex flex-col gap-2.5 rounded-lg border border-stone-200 bg-[#FAF8F5] p-3 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-stone-600">
+                      {FIELD_LABELS[prop.field][lang]} · {CONFIDENCE_LABELS[prop.confidence][lang]}
+                    </p>
+                    <p className="mt-0.5 font-mono-tabular text-sm font-bold text-stone-900">
+                      {formatFieldValue(prop.field, prop.proposedValue, lang)}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleAcceptProposal(prop)}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[#1E3A8A] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#172E6E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
+                    >
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{UI_COPY.review.acceptBtn[lang]}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDismissProposal(prop.field)}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{UI_COPY.review.dismissBtn[lang]}</span>
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
 
       {/* Structured Single-Elevation Form Container */}
       <div className="mt-6 rounded-xl border border-stone-200 bg-white p-5 sm:p-8">

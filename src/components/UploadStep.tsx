@@ -318,7 +318,7 @@ export function UploadStep({
             </button>
           </div>
 
-          <ul className="divide-y divide-stone-200">
+          <ul aria-live="polite" className="divide-y divide-stone-200">
             {items.map((item) => {
               const statusLabel = FILE_STATUS_TEXT[item.status][lang];
               const canRetry =

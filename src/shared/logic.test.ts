@@ -4,7 +4,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { DEFAULT_MODEL, ESCALATION_MODEL } from '../../models.js';
+import {
+  DEEP_REASONING_MODEL,
+  DEFAULT_MODEL,
+  ESCALATION_MODEL,
+  FAST_MODEL,
+  TRANSCRIBE_MODEL,
+} from '../../models.js';
 import {
   isDuplicateFile,
   MAX_FILE_SIZE_BYTES,
@@ -18,10 +24,16 @@ import {
   validateExtractedDocumentFields,
 } from './validation.ts';
 import {
+  buildPlainTextSummary,
+  compareEligibilitySimulations,
   evaluateAllSchemes,
   evaluateSchemeEligibility,
   formatProvenanceLabel,
 } from './eligibility.ts';
+import {
+  extractAllowedUrlsFromText,
+  parseChatResponseBlocks,
+} from './chatFormatting.ts';
 import {
   buildDeadlinesIcsContent,
   sortSchemesByDeadlineSoonest,
@@ -29,8 +41,24 @@ import {
 import {
   ClassifiedGeminiError,
   classifyGeminiError,
+  classifyGeminiErrorWithStatus,
   executeWithRetryAndEscalation,
+  extractGroundingSourcesFromResponse,
+  normalizeApiKeyEnvValue,
+  questionAsksWhichScholarshipWillGet,
+  selectChatModelAndThinkingLevel,
 } from '../server/geminiService.ts';
+import {
+  buildDeterministicSchemeReadAloudText,
+  mergeSpeechTranscriptWithPrefix,
+  SPEECH_LOCALE,
+} from '../utils/useSpeech.ts';
+import {
+  BROWSER_LINK_CHECK_HEADERS,
+  OFFICIAL_LINK_MAX_RETRIES,
+  OFFICIAL_LINK_TIMEOUT_MS,
+  probeOfficialUrlWithRetries,
+} from '../server/linkChecker.ts';
 import type { DocumentAnalysisResult, SchemeDefinition, StudentProfile } from './types.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -42,6 +70,9 @@ const schemes: SchemeDefinition[] = JSON.parse(
 test('models.js defines exact non-negotiable model constants', () => {
   assert.equal(DEFAULT_MODEL, 'gemini-4-hydrogen');
   assert.equal(ESCALATION_MODEL, 'gemini-4-neon');
+  assert.equal(FAST_MODEL, 'gemini-3.1-flash-lite');
+  assert.equal(DEEP_REASONING_MODEL, 'gemini-4-carbon');
+  assert.equal(TRANSCRIBE_MODEL, 'gemini-3.5-transcribe');
 });
 
 test('magic byte verification accepts genuine PNG, JPEG, and PDF buffers', () => {
@@ -341,4 +372,284 @@ test('executeWithRetryAndEscalation retries DEFAULT_MODEL once then escalates to
       return true;
     }
   );
+});
+
+test('compareEligibilitySimulations detects transitions without mutating baseline profile', () => {
+  const baseline: StudentProfile = {
+    income: 350000,
+    category: 'obc',
+    course_level: 'undergraduate',
+    gender: 'male',
+    percentage: 78,
+    disability: 'no',
+  };
+  const simulated: StudentProfile = {
+    ...baseline,
+    income: 200000,
+    percentage: 85,
+  };
+
+  const result = compareEligibilitySimulations(baseline, simulated, schemes);
+  assert.equal(baseline.income, 350000);
+  assert.deepEqual(result.changedProfileFields, ['income', 'percentage']);
+
+  const pmYasasviDiff = result.diffs.find((d) => d.scheme.id === 'pm-yasasvi-obc-ebc')!;
+  assert.equal(pmYasasviDiff.beforeVerdict, 'not_eligible');
+  assert.equal(pmYasasviDiff.afterVerdict, 'eligible');
+  assert.equal(pmYasasviDiff.changed, true);
+  assert.ok(pmYasasviDiff.causedByRules.some((r) => r.field === 'income'));
+
+  const nspDiff = result.diffs.find((d) => d.scheme.id === 'nsp-central-sector-college')!;
+  assert.equal(nspDiff.beforeVerdict, 'not_eligible');
+  assert.equal(nspDiff.afterVerdict, 'eligible');
+  assert.ok(nspDiff.causedByRules.some((r) => r.field === 'percentage'));
+
+  // Resetting simulated back to baseline produces zero changed schemes
+  const resetResult = compareEligibilitySimulations(baseline, { ...baseline }, schemes);
+  assert.equal(resetResult.changedProfileFields.length, 0);
+  assert.equal(resetResult.diffs.filter((d) => d.changed).length, 0);
+});
+
+test('parseChatResponseBlocks parses paragraphs/lists and strictly restricts links to schemes.json', () => {
+  const allowedUrls = schemes.map((s) => s.source_url);
+  const rawAnswer = [
+    'Here is what your results show <script>alert(1)</script>:',
+    '',
+    '1. First check PM-YASASVI on https://scholarships.gov.in/',
+    '2. Ignore phishing links like https://evil-phish.example.com/steal',
+    '',
+    '- Keep your income certificate ready.',
+  ].join('\n');
+
+  const parsed = parseChatResponseBlocks(rawAnswer, allowedUrls, [
+    'https://evil-phish.example.com/steal',
+    'https://scholarships.gov.in/',
+  ]);
+
+  assert.equal(parsed.blocks.length, 3);
+  assert.equal(parsed.blocks[0].type, 'paragraph');
+  assert.equal(parsed.blocks[1].type, 'ordered_list');
+  assert.equal(parsed.blocks[2].type, 'unordered_list');
+  assert.deepEqual(parsed.allowedLinks, ['https://scholarships.gov.in/']);
+  assert.deepEqual(extractAllowedUrlsFromText(rawAnswer, allowedUrls), [
+    'https://scholarships.gov.in/',
+  ]);
+});
+
+test('buildPlainTextSummary outputs scheme names, statuses, deadlines, links, and zero PII', () => {
+  const secretStudent: StudentProfile = {
+    income: 160000,
+    category: 'obc',
+    course_level: 'undergraduate',
+    gender: 'female',
+    percentage: 86.5,
+    disability: 'no',
+  };
+  const evals = evaluateAllSchemes(secretStudent, schemes);
+  const summary = buildPlainTextSummary(evals, 'en');
+
+  assert.ok(summary.includes('Scheme Saathi'));
+  assert.ok(summary.includes('https://scholarships.gov.in/'));
+  assert.ok(summary.includes('Deadline:'));
+  assert.equal(summary.includes('160000'), false);
+  assert.equal(summary.includes('1,60,000'), false);
+  assert.equal(summary.includes('86.5'), false);
+});
+
+test('classifyGeminiError maps API key, 404 model_not_found, 429 rate_limit, timeout, and award questions', () => {
+  assert.equal(
+    classifyGeminiError(Object.assign(new Error('API_KEY_INVALID'), { status: 400 })),
+    'api_key_error'
+  );
+  assert.equal(
+    classifyGeminiErrorWithStatus(Object.assign(new Error('Permission denied API key'), { status: 403 }))
+      .errorType,
+    'api_key_error'
+  );
+  assert.equal(
+    classifyGeminiErrorWithStatus(Object.assign(new Error('Model not found'), { status: 404 }))
+      .errorType,
+    'model_not_found'
+  );
+  assert.equal(
+    classifyGeminiErrorWithStatus(Object.assign(new Error('RESOURCE_EXHAUSTED'), { status: 429 }))
+      .errorType,
+    'rate_limit'
+  );
+  assert.equal(classifyGeminiError(new Error('unreadable input image')), 'unreadable_file');
+  assert.equal(classifyGeminiError(new Error('unexpected 500 failure')), 'server_error');
+
+  assert.equal(questionAsksWhichScholarshipWillGet('Which scholarship will I get?'), true);
+  assert.equal(questionAsksWhichScholarshipWillGet('What is the deadline for Pragati?'), false);
+});
+
+test('speech helpers map locales, preserve typed prefix, and compose deterministic Read Aloud text', () => {
+  assert.deepEqual(SPEECH_LOCALE, { en: 'en-IN', hi: 'hi-IN', kn: 'kn-IN' });
+
+  assert.equal(
+    mergeSpeechTranscriptWithPrefix('', 'My income is 1.8 lakh'),
+    'My income is 1.8 lakh'
+  );
+  assert.equal(
+    mergeSpeechTranscriptWithPrefix('Category OBC,', 'income 1.8 lakh'),
+    'Category OBC, income 1.8 lakh'
+  );
+  assert.equal(mergeSpeechTranscriptWithPrefix('Existing text', '   '), 'Existing text');
+
+  const spoken = buildDeterministicSchemeReadAloudText({
+    schemeName: 'PM-YASASVI',
+    verdictLabel: 'Eligible',
+    description: 'Supports OBC/EBC/DNT students.',
+    ruleSummaries: ['Income passed', 'Marks passed'],
+  });
+  assert.equal(
+    spoken,
+    'PM-YASASVI. Eligible. Supports OBC/EBC/DNT students. Income passed. Marks passed'
+  );
+});
+
+test('selectChatModelAndThinkingLevel routes roles across Gemini 4 / 3.1 models and Google Search', () => {
+  const general = selectChatModelAndThinkingLevel('general', 'standard');
+  assert.equal(general.model, 'gemini-4-hydrogen');
+  assert.equal(general.useGoogleSearch, false);
+
+  const fast = selectChatModelAndThinkingLevel('fast', 'standard');
+  assert.equal(fast.model, 'gemini-3.1-flash-lite');
+  assert.equal(fast.useGoogleSearch, false);
+
+  const complex = selectChatModelAndThinkingLevel('complex', 'standard');
+  assert.equal(complex.model, 'gemini-4-neon');
+  assert.equal(complex.useGoogleSearch, false);
+
+  const stuckAuto = selectChatModelAndThinkingLevel('general', 'stuck');
+  assert.equal(stuckAuto.model, 'gemini-4-neon');
+  assert.equal(stuckAuto.effectiveTask, 'complex');
+
+  const deep = selectChatModelAndThinkingLevel('deep_reasoning', 'standard');
+  assert.equal(deep.model, 'gemini-4-carbon');
+  assert.equal(deep.useGoogleSearch, false);
+
+  const search = selectChatModelAndThinkingLevel('web_search', 'standard');
+  assert.equal(search.model, 'gemini-4-hydrogen');
+  assert.equal(search.useGoogleSearch, true);
+});
+
+test('extractGroundingSourcesFromResponse filters unsafe protocols and deduplicates URLs', () => {
+  const mockResponse = {
+    candidates: [
+      {
+        groundingMetadata: {
+          groundingChunks: [
+            { web: { uri: 'https://scholarships.gov.in/', title: 'National Scholarship Portal' } },
+            { web: { uri: 'https://scholarships.gov.in/', title: 'Duplicate NSP' } },
+            { web: { uri: 'javascript:alert(1)', title: 'Bad JS link' } },
+            { web: { uri: 'https://www.aicte-india.org/schemes', title: '' } },
+          ],
+        },
+      },
+    ],
+  };
+
+  const sources = extractGroundingSourcesFromResponse(mockResponse);
+  assert.deepEqual(sources, [
+    { title: 'National Scholarship Portal', uri: 'https://scholarships.gov.in/' },
+    { title: 'www.aicte-india.org', uri: 'https://www.aicte-india.org/schemes' },
+  ]);
+});
+
+test('api_key_error (401) fails fast without redundant retries and normalizes quoted env keys', async () => {
+  assert.equal(normalizeApiKeyEnvValue(' "AIzaTest123" '), 'AIzaTest123');
+  assert.equal(normalizeApiKeyEnvValue("'AIzaTest123'\n"), 'AIzaTest123');
+  assert.equal(normalizeApiKeyEnvValue('   '), '');
+
+  assert.equal(
+    classifyGeminiErrorWithStatus(Object.assign(new Error('UNAUTHENTICATED'), { status: 401 }))
+      .errorType,
+    'api_key_error'
+  );
+
+  let attempts = 0;
+  await assert.rejects(
+    () =>
+      executeWithRetryAndEscalation(
+        'unit_test_401_fast_fail',
+        async () => {
+          attempts += 1;
+          throw Object.assign(new Error('Request had invalid authentication credentials'), {
+            status: 401,
+          });
+        },
+        { retryDelayMs: 5, timeoutMs: 500, silentLog: true }
+      ),
+    (err: unknown) => {
+      assert.ok(err instanceof ClassifiedGeminiError);
+      assert.equal(err.errorType, 'api_key_error');
+      assert.equal(err.httpStatus, 401);
+      return true;
+    }
+  );
+  assert.equal(attempts, 1);
+});
+
+test('probeOfficialUrlWithRetries retries failed links twice with 10s timeout and browser-like headers', async () => {
+  assert.equal(OFFICIAL_LINK_TIMEOUT_MS, 10_000);
+  assert.equal(OFFICIAL_LINK_MAX_RETRIES, 2);
+  assert.ok(BROWSER_LINK_CHECK_HEADERS['User-Agent'].includes('Mozilla/5.0'));
+
+  // 1) Fails initial + 1st retry, succeeds on 2nd retry (3rd attempt total) -> 'ok'
+  let callsRecover = 0;
+  let capturedHeaders: Record<string, string> | undefined;
+  let hasAbortSignal = false;
+  const recovered = await probeOfficialUrlWithRetries('https://scholarships.gov.in/', {
+    retryDelayMs: 1,
+    fetchImpl: (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      callsRecover += 1;
+      capturedHeaders = init?.headers as Record<string, string>;
+      hasAbortSignal = init?.signal instanceof AbortSignal;
+      if (callsRecover < 3) {
+        return new Response('', { status: 503 });
+      }
+      return new Response('ok', { status: 200 });
+    }) as typeof fetch,
+  });
+  assert.equal(recovered, 'ok');
+  assert.equal(callsRecover, 3);
+  assert.equal(hasAbortSignal, true);
+  assert.equal(capturedHeaders?.['User-Agent'], BROWSER_LINK_CHECK_HEADERS['User-Agent']);
+
+  // 2) Fails all 3 attempts (initial + 2 retries via thrown timeout/network errors) -> 'unavailable'
+  let callsFail = 0;
+  const unavailable = await probeOfficialUrlWithRetries('https://www.aicte-india.org/', {
+    retryDelayMs: 1,
+    fetchImpl: (async () => {
+      callsFail += 1;
+      throw new Error('Connect timeout');
+    }) as typeof fetch,
+  });
+  assert.equal(unavailable, 'unavailable');
+  assert.equal(callsFail, 3);
+
+  // 3) Succeeds immediately on 1st attempt -> 1 call
+  let callsImmediate = 0;
+  const immediateOk = await probeOfficialUrlWithRetries('https://socialjustice.gov.in/', {
+    retryDelayMs: 1,
+    fetchImpl: (async () => {
+      callsImmediate += 1;
+      return new Response('', { status: 302 });
+    }) as typeof fetch,
+  });
+  assert.equal(immediateOk, 'ok');
+  assert.equal(callsImmediate, 1);
+
+  // 4) Non-official host never triggers fetch -> 'unavailable'
+  let unsafeCalls = 0;
+  const unsafe = await probeOfficialUrlWithRetries('https://untrusted.example.com/', {
+    retryDelayMs: 1,
+    fetchImpl: (async () => {
+      unsafeCalls += 1;
+      return new Response('ok', { status: 200 });
+    }) as typeof fetch,
+  });
+  assert.equal(unsafe, 'unavailable');
+  assert.equal(unsafeCalls, 0);
 });

@@ -6,6 +6,10 @@
     --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
   }
 
+  html.text-scale-lg {
+    font-size: 112.5%;
+  }
+
   body {
     font-family: var(--font-sans);
     background-color: #FAF8F5;

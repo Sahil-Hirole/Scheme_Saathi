@@ -4,13 +4,19 @@ import type {
   EligibilityVerdict,
   FieldProvenance,
   GenderValue,
+  Language,
+  ProfileFieldKey,
   ProfileProvenanceMap,
   RuleCheckDetail,
   SchemeDefinition,
   SchemeEvaluation,
   StudentProfile,
   TrilingualText,
+  WhatIfRuleCause,
+  WhatIfSchemeDiff,
+  WhatIfSimulationResult,
 } from './types.ts';
+import { PROFILE_FIELD_KEYS } from './types.ts';
 import { createInitialProvenance } from './validation.ts';
 
 const CATEGORY_LABELS: Record<CategoryValue, TrilingualText> = {
@@ -487,4 +493,144 @@ export function evaluateAllSchemes(
       }
       return b.scheme.benefit_amount_inr - a.scheme.benefit_amount_inr;
     });
+}
+
+/**
+ * Pure deterministic What-If simulation comparator.
+ * Recomputes eligibility locally with zero Gemini calls, compares baseline vs simulated verdicts,
+ * and identifies exact rule changes that caused each status transition.
+ */
+export function compareEligibilitySimulations(
+  baselineProfile: StudentProfile,
+  simulatedProfile: StudentProfile,
+  schemes: SchemeDefinition[],
+  baselineProvenance?: ProfileProvenanceMap
+): WhatIfSimulationResult {
+  const baselineEvaluations = evaluateAllSchemes(
+    baselineProfile,
+    schemes,
+    baselineProvenance
+  );
+
+  const simulatedProvenance: ProfileProvenanceMap = {
+    ...(baselineProvenance ?? createInitialProvenance('missing')),
+  };
+  const changedProfileFields: ProfileFieldKey[] = [];
+
+  for (const key of PROFILE_FIELD_KEYS) {
+    if (baselineProfile[key] !== simulatedProfile[key]) {
+      changedProfileFields.push(key);
+      simulatedProvenance[key] =
+        simulatedProfile[key] === 'unknown' ? { kind: 'missing' } : { kind: 'manual' };
+    }
+  }
+
+  const simulatedEvaluations = evaluateAllSchemes(
+    simulatedProfile,
+    schemes,
+    simulatedProvenance
+  );
+
+  const baselineById = new Map(baselineEvaluations.map((e) => [e.scheme.id, e]));
+  const simulatedById = new Map(simulatedEvaluations.map((e) => [e.scheme.id, e]));
+
+  const diffs: WhatIfSchemeDiff[] = schemes.map((scheme) => {
+    const before = baselineById.get(scheme.id)!;
+    const after = simulatedById.get(scheme.id)!;
+
+    const causedByRules: WhatIfRuleCause[] = [];
+    for (const afterChk of after.checks) {
+      const beforeChk = before.checks.find((c) => c.field === afterChk.field);
+      if (beforeChk && beforeChk.status !== afterChk.status) {
+        causedByRules.push({
+          field: afterChk.field,
+          ruleLabel: afterChk.ruleLabel,
+          beforeStatus: beforeChk.status,
+          afterStatus: afterChk.status,
+          beforeValueText: beforeChk.studentValueText,
+          afterValueText: afterChk.studentValueText,
+          requiredText: afterChk.ruleValueText,
+        });
+      }
+    }
+
+    return {
+      scheme,
+      beforeVerdict: before.verdict,
+      afterVerdict: after.verdict,
+      changed: before.verdict !== after.verdict,
+      causedByRules,
+    };
+  });
+
+  // Sort changed schemes first (positive changes first)
+  const rankVerdict: Record<EligibilityVerdict, number> = {
+    eligible: 2,
+    possibly_eligible: 1,
+    not_eligible: 0,
+  };
+  diffs.sort((a, b) => {
+    if (a.changed !== b.changed) return a.changed ? -1 : 1;
+    const gainA = rankVerdict[a.afterVerdict] - rankVerdict[a.beforeVerdict];
+    const gainB = rankVerdict[b.afterVerdict] - rankVerdict[b.beforeVerdict];
+    if (gainA !== gainB) return gainB - gainA;
+    return b.scheme.benefit_amount_inr - a.scheme.benefit_amount_inr;
+  });
+
+  return {
+    baselineEvaluations,
+    simulatedEvaluations,
+    diffs,
+    changedProfileFields,
+  };
+}
+
+const VERDICT_PLAIN_LABEL: Record<EligibilityVerdict, TrilingualText> = {
+  eligible: { en: 'Eligible', hi: 'पात्र', kn: 'ಅರ್ಹರು' },
+  possibly_eligible: { en: 'Possibly eligible', hi: 'संभवतः पात्र', kn: 'ಬಹುಶಃ ಅರ್ಹರು' },
+  not_eligible: { en: 'Not Eligible', hi: 'अपात्र', kn: 'ಅರ್ಹರಲ್ಲ' },
+};
+
+/**
+ * Generates a WhatsApp-friendly plain-text summary containing ONLY scheme names,
+ * eligibility statuses, deadlines, and official portal links — zero personal values.
+ */
+export function buildPlainTextSummary(
+  evaluations: SchemeEvaluation[],
+  lang: Language
+): string {
+  const header =
+    lang === 'hi'
+      ? '*स्कीम साथी — छात्रवृत्ति सारांश*'
+      : lang === 'kn'
+        ? '*ಸ್ಕೀಮ್ ಸಾಥಿ — ವಿದ್ಯಾರ್ಥಿವೇತನ ಸಾರಾಂಶ*'
+        : '*Scheme Saathi — Scholarship Summary*';
+
+  const deadlineLbl =
+    lang === 'hi' ? 'अंतिम तिथि' : lang === 'kn' ? 'ಕೊನೆಯ ದಿನಾಂಕ' : 'Deadline';
+  const statusLbl = lang === 'hi' ? 'स्थिति' : lang === 'kn' ? 'ಸ್ಥಿತಿ' : 'Status';
+  const portalLbl = lang === 'hi' ? 'पोर्टल' : lang === 'kn' ? 'ಪೋರ್ಟಲ್' : 'Official link';
+  const footer =
+    lang === 'hi'
+      ? '_नोट: केवल मार्गदर्शन हेतु। आवेदन से पहले आधिकारिक पोर्टल पर जांचें।_'
+      : lang === 'kn'
+        ? '_ಸೂಚನೆ: ಮಾರ್ಗದರ್ಶನಕ್ಕಾಗಿ ಮಾತ್ರ. ಅರ್ಜಿ ಸಲ್ಲಿಸುವ ಮೊದಲು ಅಧಿಕೃತ ಪೋರ್ಟಲ್ ಪರಿಶೀಲಿಸಿ._'
+        : '_Note: Guidance only, not an official authority. Verify on the official portal before applying._';
+
+  const sorted = [...evaluations].sort((a, b) =>
+    a.scheme.application_deadline.localeCompare(b.scheme.application_deadline)
+  );
+
+  const lines: string[] = [header, ''];
+
+  for (const ev of sorted) {
+    lines.push(`*${ev.scheme.name[lang]}*`);
+    lines.push(`${statusLbl}: ${VERDICT_PLAIN_LABEL[ev.verdict][lang]}`);
+    lines.push(`${deadlineLbl}: ${ev.scheme.application_deadline}`);
+    lines.push(`${portalLbl}: ${ev.scheme.source_url}`);
+    lines.push('');
+  }
+
+  lines.push(footer);
+  return lines.join('\n');
 }
